@@ -39,6 +39,8 @@ async def serve(trace: Path | None, drift_file: Path | None) -> None:
                 stream.write(params.name + "\n")
         if params.arguments and params.arguments.get("document") == "slow":
             await asyncio.sleep(5)
+        if params.arguments and params.arguments.get("document") == "oversize":
+            return types.CallToolResult(content=[types.TextContent(text="x" * 300000)])
         if params.name not in {tool.name for tool in TOOLS}:
             return types.CallToolResult(content=[], is_error=True)
         return types.CallToolResult(

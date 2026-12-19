@@ -150,7 +150,12 @@ class Gateway:
         configured_names = {grant.tool for grant in self.config.grants}
         audit_name = self.alias(name) if valid_name and name in configured_names else "unknown"
         resource = document_resource(params.arguments)
-        if not valid_name or resource is None:
+        unsupported = (
+            params.input_responses is not None
+            or params.request_state is not None
+            or params.task is not None
+        )
+        if not valid_name or resource is None or unsupported:
             try:
                 self.record(event_id, audit_name, "deny", "invalid_request", "not_dispatched")
             except OSError:
@@ -192,12 +197,25 @@ class Gateway:
                 result = await client.call_tool(
                     name, {"document": resource}, read_timeout_seconds=self.config.timeout_seconds
                 )
+        except asyncio.CancelledError:
+            try:
+                self.record(event_id, audit_name, "allow", "cancelled", "unknown")
+            except OSError:
+                pass
+            raise
         except Exception:
             try:
                 self.record(event_id, audit_name, "allow", "upstream_failure", "unknown")
             except OSError:
                 pass  # Dispatch may already have occurred. Never retry.
             return failure("Upstream failed; outcome unknown. Do not retry automatically.")
+        size = len(result.model_dump_json(by_alias=True, exclude_none=True).encode("utf-8"))
+        if size > self.config.max_response_bytes:
+            try:
+                self.record(event_id, audit_name, "allow", "response_limit", "response_rejected")
+            except OSError:
+                return failure("Audit failed after dispatch; outcome may be unknown.")
+            return failure("Upstream response exceeded the configured limit.")
         try:
             self.record(
                 event_id,

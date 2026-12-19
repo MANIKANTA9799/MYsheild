@@ -25,3 +25,9 @@ Responses are forwarded as untrusted MCP content. Response inspection, transport
 ## Tests
 
 Subprocess integration tests exercise actual stdio connections, hidden-tool calls, invalid arguments, grant drift and reversion, audit failure, and timeout without retry.
+
+## Runtime limits and cancellation
+
+Startup has a separate timeout from tool calls. A cancelled dispatch records an unknown outcome when the audit sink is available. Responses above `max_response_bytes` are rejected after decoding and recorded as rejected. This limit does not bound the SDK's transport buffer or memory used while decoding.
+
+Multi-round-trip and task request fields are unsupported and rejected.

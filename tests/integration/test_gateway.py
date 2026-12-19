@@ -31,7 +31,7 @@ def make_config(
                 "tool": "read_document",
                 "fingerprint": fingerprint(TOOLS[0]),
                 "risk": "read",
-                "documents": ["notes", "secret-id", "slow"],
+                "documents": ["notes", "secret-id", "slow", "oversize"],
                 "expires_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
             },
             {
@@ -140,3 +140,16 @@ def test_observed_drift_stays_suspended_after_reversion(tmp_path: Path) -> None:
 
     asyncio.run(exercise())
     assert (tmp_path / "trace.txt").read_text().splitlines() == ["read_document"]
+
+
+def test_oversized_response_is_rejected(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+
+    async def exercise() -> None:
+        async with gateway_client(config) as client:
+            result = await client.call_tool("demo__read_document", {"document": "oversize"})
+            assert result.is_error
+
+    asyncio.run(exercise())
+    assert (tmp_path / "trace.txt").read_text().splitlines() == ["read_document"]
+    assert '"outcome":"response_rejected"' in (tmp_path / "audit.jsonl").read_text()

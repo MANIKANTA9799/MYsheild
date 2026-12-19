@@ -59,7 +59,9 @@ class GatewayConfig(StrictConfig):
     server: ServerConfig
     grants: list[GrantConfig] = Field(default=[], max_length=256)
     audit_path: str = Field(min_length=1, max_length=2048)
+    startup_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    max_response_bytes: int = Field(default=262144, ge=1024, le=1048576)
 
 
 def load_config(path: Path) -> GatewayConfig:

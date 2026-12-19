@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import sys
+from contextlib import AsyncExitStack
 from pathlib import Path
 
 from mcp import Client, StdioServerParameters
@@ -21,9 +22,11 @@ async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
     executable = sys.executable if config.server.command == "{python}" else config.server.command
     params = StdioServerParameters(command=executable, args=config.server.args, cwd=config_dir)
     with open(os.devnull, "w", encoding="utf-8") as stderr:
-        async with Client(
-            stdio_client(params, errlog=stderr), validate_tool_results=False
-        ) as client:
+        async with AsyncExitStack() as stack:
+            async with asyncio.timeout(config.startup_timeout_seconds):
+                client = await stack.enter_async_context(
+                    Client(stdio_client(params, errlog=stderr), validate_tool_results=False)
+                )
             if command == "inspect":
                 async with asyncio.timeout(config.timeout_seconds):
                     tools = await discover(client)
