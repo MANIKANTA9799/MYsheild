@@ -1,7 +1,5 @@
 """Trusted local approval setup and request construction."""
 
-import hashlib
-import json
 import os
 import secrets
 import stat
@@ -11,7 +9,7 @@ from uuid import UUID
 
 from myshield.approvals.binding import ApprovalRequest, RequestBinder
 from myshield.approvals.store import ApprovalStore
-from myshield.config import GatewayConfig
+from myshield.config import GatewayConfig, config_revision
 from myshield.policy.contracts import Risk, ToolId
 from myshield.protocol.definitions import document_resource, valid_identifier
 
@@ -21,7 +19,7 @@ def _path(base: Path, value: str) -> Path:
     return path if path.is_absolute() else base / path
 
 
-def _private_file(path: Path) -> None:
+def require_private_file(path: Path) -> None:
     if path.is_symlink() or not path.is_file():
         raise ValueError("Approval storage must be a regular local file")
     if os.name != "nt" and stat.S_IMODE(path.stat().st_mode) & 0o077:
@@ -56,22 +54,24 @@ def initialize(config: GatewayConfig, base: Path) -> None:
 class ApprovalRuntime:
     def __init__(self, config: GatewayConfig, base: Path) -> None:
         database, key_file = _paths(config, base)
-        _private_file(database)
-        _private_file(key_file)
+        require_private_file(database)
+        require_private_file(key_file)
         key = key_file.read_bytes()
         if len(key) != 32:
             raise ValueError("Invalid approval key")
         self.store = ApprovalStore(database, RequestBinder(key))
         self.config = config
-        payload = json.dumps(
-            {"config": config.model_dump(mode="json"), "base": str(base.resolve())},
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode("utf-8")
-        self.policy_revision = hashlib.sha256(payload).hexdigest()
+        self.policy_revision = config_revision(config, base)
 
-    def request(self, session: str, tool: str, document: str, *, now: datetime) -> ApprovalRequest:
+    def request(
+        self,
+        session: str,
+        tool: str,
+        document: str,
+        *,
+        now: datetime,
+        contract_revision: str = "document-contract-v1",
+    ) -> ApprovalRequest:
         parsed = UUID(session)
         if parsed.version != 4 or str(parsed) != session:
             raise ValueError("Invalid gateway session")
@@ -100,6 +100,6 @@ class ApprovalRuntime:
             tool_fingerprint=fingerprint,
             risk=risk,
             policy_revision=self.policy_revision,
-            contract_revision="document-contract-v1",
+            contract_revision=contract_revision,
             arguments={"document": document},
         )

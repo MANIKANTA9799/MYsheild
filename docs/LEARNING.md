@@ -25,3 +25,7 @@ The gateway now consumes exact, single-use approvals issued through the local ad
 ## Task contracts
 
 The task store preserves task identity across reviewed expansions. Its scope checks intersect task permissions with the current policy ceiling. Gateway dispatch integration remains pending.
+
+## Task enforcement integration
+
+The gateway can require a registered task for each call. The administrator CLI creates, expands and revokes tasks. Approval bindings include the current task revision.

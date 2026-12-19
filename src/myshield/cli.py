@@ -18,6 +18,8 @@ from myshield.audit import AuditSink
 from myshield.config import GatewayConfig, load_config
 from myshield.gateway import Gateway, discover
 from myshield.protocol.definitions import fingerprint
+from myshield.tasks.cli import main as tasks_main
+from myshield.tasks.runtime import TaskRuntime
 
 
 async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
@@ -52,10 +54,14 @@ async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
             if not path.is_absolute():
                 path = config_dir / path
             approvals = ApprovalRuntime(config, config_dir) if config.approvals else None
-            await Gateway(config, AuditSink(path), approvals).serve(client)
+            tasks = TaskRuntime(config, config_dir) if config.tasks else None
+            await Gateway(config, AuditSink(path), approvals, tasks).serve(client)
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["tasks"]:
+        tasks_main(sys.argv[2:])
+        return
     if sys.argv[1:2] == ["approvals"]:
         approvals_main(sys.argv[2:])
         return

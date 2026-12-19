@@ -30,6 +30,8 @@ from myshield.protocol.definitions import (
     supported_schema,
     valid_identifier,
 )
+from myshield.tasks.contracts import TaskContract
+from myshield.tasks.runtime import TaskRuntime, approval_revision
 
 
 async def discover(client: Client) -> list[types.Tool]:
@@ -61,11 +63,16 @@ def failure(message: str) -> types.CallToolResult:
 
 class Gateway:
     def __init__(
-        self, config: GatewayConfig, audit: AuditSink, approvals: ApprovalRuntime | None = None
+        self,
+        config: GatewayConfig,
+        audit: AuditSink,
+        approvals: ApprovalRuntime | None = None,
+        tasks: TaskRuntime | None = None,
     ) -> None:
         self.config = config
         self.audit = audit
         self.approvals = approvals
+        self.tasks = tasks
         self.session = str(uuid4())
         self.suspended: set[str] = set()
 
@@ -139,7 +146,10 @@ class Gateway:
                     visible.append(
                         types.Tool(
                             name=self.alias(tool.name),
-                            description="Scoped document operation. Changes require approval.",
+                            description=(
+                                "Scoped document operation. Changes require approval."
+                                + (" An active task is required." if self.tasks else "")
+                            ),
                             input_schema=tool.input_schema,
                         )
                     )
@@ -184,10 +194,27 @@ class Gateway:
             except OSError:
                 return failure("Required audit unavailable.")
             return failure("Tool registry unavailable.")
+        task: TaskContract | None = None
+        if self.tasks is not None and decision.kind in (
+            DecisionKind.ALLOW,
+            DecisionKind.APPROVAL_REQUIRED,
+        ):
+            try:
+                task = self.tasks.authorized(self.session, name, resource)
+                if task is None:
+                    decision = Decision(DecisionKind.DENY, Reason.TASK_REQUIRED)
+            except (OSError, ValueError, KeyError, sqlite3.Error):
+                decision = Decision(DecisionKind.DENY, Reason.TASK_UNAVAILABLE)
         if decision.kind is DecisionKind.APPROVAL_REQUIRED and self.approvals is not None:
             try:
                 now = datetime.now(UTC)
-                request = self.approvals.request(self.session, name, resource, now=now)
+                request = self.approvals.request(
+                    self.session,
+                    name,
+                    resource,
+                    now=now,
+                    contract_revision=approval_revision(task) if task else "document-contract-v1",
+                )
                 approval_id = self.approvals.store.consume_matching(request)
                 if approval_id is not None:
                     current = evaluate(call, policy, now=datetime.now(UTC))
@@ -210,6 +237,29 @@ class Gateway:
         if decision.kind is not DecisionKind.ALLOW:
             return failure("Request denied.")
 
+        if self.tasks is not None and task is not None:
+            try:
+                latest = self.tasks.authorized(self.session, name, resource)
+                if latest is None or latest.id != task.id or latest.revision != task.revision:
+                    raise ValueError("Task changed")
+            except (OSError, ValueError, KeyError, sqlite3.Error):
+                try:
+                    self.record(event_id, audit_name, "deny", "task_changed", "not_dispatched")
+                except OSError:
+                    pass
+                return failure("Task authorization changed or is unavailable.")
+        current = evaluate(call, policy, now=datetime.now(UTC))
+        expected = (
+            DecisionKind.APPROVAL_REQUIRED
+            if decision.reason is Reason.APPROVED
+            else DecisionKind.ALLOW
+        )
+        if current.kind is not expected:
+            try:
+                self.record(event_id, audit_name, "deny", current.reason.value, "not_dispatched")
+            except OSError:
+                pass
+            return failure("Policy authorization expired or changed.")
         try:
             async with asyncio.timeout(self.config.timeout_seconds):
                 result = await client.call_tool(
@@ -247,6 +297,9 @@ class Gateway:
         return result
 
     async def serve(self, client: Client) -> None:
+        if self.tasks is not None:
+            self.record(str(uuid4()), "gateway", "info", "session_started", "ready")
+
         async def list_tools(
             context: object, params: types.PaginatedRequestParams | None
         ) -> types.ListToolsResult:

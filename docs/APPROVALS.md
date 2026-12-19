@@ -41,3 +41,5 @@ uv run --locked myshield approvals revoke --config $Config --id (Read-Host "Appr
 Changing the configuration or restarting the gateway invalidates existing bindings. `denied_tools` blocks tools even when an approval exists. Approvals cannot override mandatory denials.
 
 The terminal workflow assumes a trusted OS account and terminal. A compromised process running with the same privileges may access local files or automate a terminal. See [the approval design](lld/approvals.md) for limits.
+
+When task mode is enabled, approval requests require an active task scope. The approval binding includes the task ID and revision, so an expansion invalidates earlier approvals. See [task setup](TASKS.md).

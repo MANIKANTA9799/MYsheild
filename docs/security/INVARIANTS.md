@@ -43,3 +43,11 @@
 | Expansion requires current revision | SQLite transaction | `test_concurrent_expansions_have_one_winner` | Trusted administrative review is not yet connected |
 | Revoked tasks cannot authorize | Latest-state lookup | `test_authorize_reads_current_revocation_and_revision` | Revocation cannot undo dispatched work |
 | Raw resource values are excluded | Keyed scope binding | `test_expansion_preserves_identity_and_history` | Identity and purpose metadata remain local |
+
+## Gateway task enforcement
+
+| Invariant | Enforcement | Test evidence | Remaining risk |
+| --- | --- | --- | --- |
+| Calls require the active task scope in task mode | Gateway dispatch check | `test_task_scope_expansion_and_approval_revision` | Task mode is opt-in |
+| Expansion invalidates old approvals | Task ID and revision in approval binding | `test_task_scope_expansion_and_approval_revision` | Revocation cannot undo dispatched work |
+| Revocation blocks subsequent calls | Latest task lookup before dispatch | `test_task_scope_expansion_and_approval_revision` | Same-user processes can control local state |

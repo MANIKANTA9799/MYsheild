@@ -1,5 +1,7 @@
 """Trusted local configuration. Never load this from an agent request."""
 
+import hashlib
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -54,7 +56,7 @@ class GrantConfig(StrictConfig):
         return value
 
 
-class ApprovalConfig(StrictConfig):
+class LocalStoreConfig(StrictConfig):
     database: str = Field(min_length=1, max_length=2048)
     key_file: str = Field(min_length=1, max_length=2048)
 
@@ -64,7 +66,8 @@ class GatewayConfig(StrictConfig):
     server: ServerConfig
     grants: list[GrantConfig] = Field(default=[], max_length=256)
     denied_tools: list[str] = Field(default=[], max_length=256)
-    approvals: ApprovalConfig | None = None
+    approvals: LocalStoreConfig | None = None
+    tasks: LocalStoreConfig | None = None
     audit_path: str = Field(min_length=1, max_length=2048)
     startup_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     timeout_seconds: float = Field(default=10.0, gt=0, le=60)
@@ -81,3 +84,13 @@ class GatewayConfig(StrictConfig):
 def load_config(path: Path) -> GatewayConfig:
     # JSON validation parses enum values and ISO timestamps while rejecting extra fields.
     return GatewayConfig.model_validate_json(path.read_bytes())
+
+
+def config_revision(config: GatewayConfig, base: Path) -> str:
+    payload = json.dumps(
+        {"config": config.model_dump(mode="json"), "base": str(base.resolve())},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()

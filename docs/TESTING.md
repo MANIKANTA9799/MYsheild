@@ -29,3 +29,7 @@ Gateway tests exercise trusted CLI confirmation, dispatch once, replay denial, m
 ## Task contract checks
 
 `tests/unit/test_task_contracts.py` checks scope intersection, revision conflicts, expiry, revocation, concurrent expansion, persistence and resource privacy.
+
+## Integrated task checks
+
+The stdio integration test exercises task registration, scope expansion, approval invalidation and revocation. The task store tests duplicate session rejection and concurrent revisions.

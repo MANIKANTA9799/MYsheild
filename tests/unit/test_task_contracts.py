@@ -151,10 +151,11 @@ def test_revocation_and_expiry_block_expansion(tmp_path: Path) -> None:
     assert store.get(identifier).revoked_at == NOW
     with pytest.raises(ContractInactive):
         expand(store, identifier, frozenset({SECOND}))
-    other = create(store)
+    other_store = ContractStore(tmp_path / "other.sqlite3", clock=clock)
+    other = create(other_store)
     clock.now += timedelta(hours=1)
     with pytest.raises(ContractInactive):
-        expand(store, other, frozenset({SECOND}))
+        expand(other_store, other, frozenset({SECOND}))
 
 
 def test_concurrent_expansions_have_one_winner(tmp_path: Path) -> None:
@@ -229,3 +230,11 @@ def test_authorize_reads_current_revocation_and_revision(tmp_path: Path) -> None
     store.revoke(identifier)
     assert not allowed(FIRST)
     assert not allowed(SECOND)
+
+
+def test_session_cannot_register_a_second_task(tmp_path: Path) -> None:
+    store = ContractStore(tmp_path / "tasks.sqlite3", clock=Clock())
+    identifier = create(store)
+    with pytest.raises(ContractConflict, match="already exists"):
+        create(store)
+    assert store.for_session("developer", "session-1") == store.get(identifier)

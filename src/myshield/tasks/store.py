@@ -164,6 +164,12 @@ class ContractStore:
         with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
+                existing = connection.execute(
+                    "SELECT 1 FROM tasks WHERE principal = ? AND session = ? LIMIT 1",
+                    (principal, session),
+                ).fetchone()
+                if existing is not None:
+                    raise ContractConflict("A task already exists for this session")
                 created = _micros(self.clock())
                 if not 0 < expiry - created <= int(_MAX_LIFETIME / timedelta(microseconds=1)):
                     raise ValueError("Task lifetime must be positive and at most 24 hours")
@@ -219,6 +225,16 @@ class ContractStore:
     def get(self, identifier: str) -> TaskContract:
         with closing(self._connect()) as connection:
             return self._get(connection, identifier)
+
+    def for_session(self, principal: str, session: str) -> TaskContract | None:
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                "SELECT id FROM tasks WHERE principal = ? AND session = ? LIMIT 2",
+                (principal, session),
+            ).fetchall()
+            if len(rows) > 1:
+                raise ContractConflict("Ambiguous task session")
+            return None if not rows else self._get(connection, str(rows[0][0]))
 
     def authorize(
         self,

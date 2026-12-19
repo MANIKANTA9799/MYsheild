@@ -24,4 +24,4 @@ See [the product brief](docs/PRD.md), [architecture](docs/HLD.md), [threat model
 
 Optional [trusted local approvals](docs/APPROVALS.md) connect the administrator CLI to single-use gateway dispatch. Review the [trust boundary](docs/lld/approvals.md) before enabling them.
 
-The standalone [task contract service](docs/lld/tasks.md) supports versioned scopes, expiry and revocation. Gateway enforcement and administrator review are pending.
+Optional [task permissions](docs/TASKS.md) enforce versioned scopes, expiry and revocation through the gateway and trusted administrator CLI.

@@ -30,6 +30,9 @@ class Reason(StrEnum):
     APPROVAL_REQUIRED = "approval_required"
     APPROVED = "approved"
     APPROVAL_UNAVAILABLE = "approval_unavailable"
+    TASK_REQUIRED = "task_required"
+    TASK_CHANGED = "task_changed"
+    TASK_UNAVAILABLE = "task_unavailable"
 
 
 def _require_text(value: str) -> None:

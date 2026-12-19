@@ -1,0 +1,41 @@
+{
+  "principal": "local-developer",
+  "server": {
+    "id": "demo",
+    "command": "{python}",
+    "args": [
+      "-m",
+      "myshield.mock_server"
+    ]
+  },
+  "grants": [
+    {
+      "tool": "read_document",
+      "fingerprint": "4191d2c5aa9c85cd57e89372939e9c8c23b4876d6968a6b3739b78957cb24a8f",
+      "risk": "read",
+      "documents": [
+        "notes",
+        "draft"
+      ],
+      "expires_at": "2030-01-01T00:00:00Z"
+    },
+    {
+      "tool": "delete_document",
+      "fingerprint": "c28eace7f711c50c668025024d9f92d9930ad40abe58500c7900ee5611da69e0",
+      "risk": "destructive",
+      "documents": [
+        "notes"
+      ],
+      "expires_at": "2030-01-01T00:00:00Z"
+    }
+  ],
+  "audit_path": "task-audit.jsonl",
+  "approvals": {
+    "database": "approvals.sqlite3",
+    "key_file": "approvals.key"
+  },
+  "tasks": {
+    "database": "tasks.sqlite3",
+    "key_file": "tasks.key"
+  }
+}

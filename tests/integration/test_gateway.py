@@ -14,6 +14,8 @@ from myshield.approvals.runtime import ApprovalRuntime, initialize
 from myshield.config import load_config
 from myshield.mock_server import TOOLS
 from myshield.protocol.definitions import fingerprint
+from myshield.tasks.cli import main as tasks_cli
+from myshield.tasks.runtime import TaskRuntime
 
 
 def make_config(
@@ -24,6 +26,7 @@ def make_config(
     timeout: float = 10.0,
     drift_file: bool = False,
     approvals: bool = False,
+    tasks: bool = False,
     deny_delete: bool = False,
 ) -> Path:
     args = ["-m", "myshield.mock_server", "--trace", str(root / "trace.txt")]
@@ -55,6 +58,8 @@ def make_config(
     }
     if approvals:
         config["approvals"] = {"database": "approvals.sqlite3", "key_file": "approvals.key"}
+    if tasks:
+        config["tasks"] = {"database": "tasks.sqlite3", "key_file": "tasks.key"}
     if deny_delete:
         config["denied_tools"] = ["delete_document"]
     path = root / "gateway.json"
@@ -270,3 +275,100 @@ def test_configuration_change_invalidates_approval(tmp_path: Path) -> None:
     other = changed.request(session, "delete_document", "notes", now=now)
     assert changed.store.consume_matching(other, now=now) is None
     assert first.store.consume_matching(request, now=now) is not None
+
+
+def test_task_scope_expansion_and_approval_revision(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config_path = make_config(tmp_path, approvals=True, tasks=True)
+    config = load_config(config_path)
+    initialize(config, tmp_path)
+    tasks_cli(["init", "--config", str(config_path)])
+    runtime = TaskRuntime(config, tmp_path)
+
+    def confirm(prompt: str) -> str:
+        return "APPROVE"
+
+    monkeypatch.setattr(sys, "stdin", InteractiveInput())
+    monkeypatch.setattr("builtins.input", confirm)
+
+    async def exercise() -> None:
+        async with gateway_client(config_path) as client:
+            events = [
+                json.loads(line) for line in (tmp_path / "audit.jsonl").read_text().splitlines()
+            ]
+            session = events[0]["session"]
+            assert events[0]["reason"] == "session_started"
+            assert (await client.call_tool("demo__read_document", {"document": "notes"})).is_error
+            tasks_cli(
+                [
+                    "create",
+                    "--config",
+                    str(config_path),
+                    "--session",
+                    session,
+                    "--purpose",
+                    "Review synthetic notes",
+                    "--allow",
+                    "read_document=notes",
+                    "--allow",
+                    "delete_document=notes",
+                ]
+            )
+            task = runtime.store.for_session(config.principal, session)
+            assert task is not None
+            assert not (
+                await client.call_tool("demo__read_document", {"document": "notes"})
+            ).is_error
+            assert (
+                await client.call_tool("demo__read_document", {"document": "secret-id"})
+            ).is_error
+
+            def approve_delete() -> None:
+                approval_cli(
+                    [
+                        "grant",
+                        "--config",
+                        str(config_path),
+                        "--session",
+                        session,
+                        "--tool",
+                        "delete_document",
+                        "--document",
+                        "notes",
+                    ]
+                )
+
+            approve_delete()
+            tasks_cli(
+                [
+                    "expand",
+                    "--config",
+                    str(config_path),
+                    "--id",
+                    task.id,
+                    "--revision",
+                    "1",
+                    "--allow",
+                    "read_document=secret-id",
+                ]
+            )
+            assert not (
+                await client.call_tool("demo__read_document", {"document": "secret-id"})
+            ).is_error
+            assert (await client.call_tool("demo__delete_document", {"document": "notes"})).is_error
+            approve_delete()
+            assert not (
+                await client.call_tool("demo__delete_document", {"document": "notes"})
+            ).is_error
+            changed = config.model_copy(update={"timeout_seconds": 12.0})
+            config_path.write_text(changed.model_dump_json(), encoding="utf-8")
+            tasks_cli(["revoke", "--config", str(config_path), "--id", task.id])
+            assert (await client.call_tool("demo__read_document", {"document": "notes"})).is_error
+
+    asyncio.run(exercise())
+    assert (tmp_path / "trace.txt").read_text().splitlines() == [
+        "read_document",
+        "read_document",
+        "delete_document",
+    ]

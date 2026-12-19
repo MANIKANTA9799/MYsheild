@@ -2,31 +2,31 @@
 
 ## Status
 
-The standalone task store and scope checks are implemented. The gateway and administrator CLI do not yet use them. No existing gateway call is constrained by a task contract.
+Optional gateway enforcement and trusted local administration are implemented for the synthetic document contract. See [the setup guide](../TASKS.md).
 
 ## Model
 
-A task has a stable ID, a short administrator-supplied purpose, principal, session, policy revision, expiry and current contract revision. Scope entries bind the namespaced tool, definition fingerprint, risk and an HMAC of the logical resource. Raw resource values are excluded from the database. Purpose and identity metadata are stored locally, so keep them free of sensitive prompts and protect the database.
+A task has a stable ID, short administrator-supplied purpose, principal, gateway session, policy revision, expiry and current contract revision. A session has one task. Scope entries bind the namespaced tool, definition fingerprint, risk and an HMAC of the logical resource. Raw resource values are excluded from the database. Purpose and identity metadata are stored locally.
 
-`ScopeBinder` requires a locally protected key of at least 32 bytes. Its HMAC domain is separate from approval bindings. Key provisioning and rotation are integration responsibilities. Changing the key changes all resource bindings.
+`ScopeBinder` uses a locally protected key. Its HMAC domain is separate from approval bindings. Changing the key changes resource bindings. Keep database, key and parent directory under trusted local control. POSIX file modes are checked. Windows ACLs require local verification.
 
 ## Interfaces
 
-- `create` registers an approved initial scope within the trusted policy ceiling. An empty scope is permitted. Lifetime is limited to 24 hours.
-- `expand` adds reviewed scopes to the same task using an expected revision. It rejects identity mismatches, policy changes, expiry, revocation and scopes outside the current ceiling.
-- `authorize` loads the latest revision and checks identity, session, policy revision, expiry, revocation and scope against the current ceiling.
-- `revoke` disables a task. `history` returns the immutable application-level scope revisions.
+- The trusted CLI creates a task after interactive review. An empty initial scope is permitted. Lifetime is limited to 24 hours.
+- Expansion adds reviewed scopes to the same task using an expected revision. It rejects identity mismatches, policy changes, expiry, revocation and scopes outside the current policy ceiling.
+- Gateway authorization resolves the task using the configured principal and internally generated session. It checks the latest revision, scope, expiry, revocation and current policy ceiling.
+- Revocation blocks subsequent checks. History preserves scope revisions.
 
-The caller must derive the ceiling from trusted current policy. The mutation methods require a trusted administrative caller to review the initial scope or expansion. The store does not authenticate administrators.
+The tool list describes potential policy grants so a client can discover tools before task registration. Calls remain blocked until the task authorizes them.
 
-## Transactions and failures
+## Transactions and failure
 
-SQLite uses a dedicated database with an application ID and schema version. Creation uses owner-only file mode on POSIX. Windows ACLs require local verification. Protect the parent directory against untrusted modification.
+SQLite uses a dedicated database with an application ID and schema version. Expansion takes an immediate write transaction, checks the expected revision, inserts the new revision and updates the current pointer. Concurrent expansions against one revision have one winner.
 
-Expansion takes an immediate write transaction, checks the expected revision, inserts the new revision and updates the current pointer. Concurrent expansions against one revision have one winner. Revocation serializes with writes. Storage errors propagate and must block dispatch.
+The gateway checks task authorization again before dispatch. Approval bindings include task ID and revision. An expansion invalidates older approvals through the changed binding. Storage failures block dispatch. A revocation after the final check cannot undo a dispatched operation.
 
-A snapshot can become stale immediately after reading. The future gateway integration must fetch and authorize at dispatch, bind approvals to the task ID and revision, and recheck policy and tool definitions. Revocation cannot undo an operation already dispatched.
+The CLI requires a trusted OS account and terminal for creation and expansion. A same-user process with terminal or key access may impersonate the administrator. Local database rollback remains a risk.
 
 ## Tests
 
-`tests/unit/test_task_contracts.py` covers scope intersection, identity, expiry, revocation, concurrent expansions, stale revisions, persistence, database versions and resource privacy.
+`tests/unit/test_task_contracts.py` covers scope intersection, revision conflicts, expiry, revocation, concurrent expansion, persistence and resource privacy. The stdio integration test covers registration, expansion, approval invalidation and revocation.
