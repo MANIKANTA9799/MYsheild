@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "myshield"
+version = "0.1.0"
+description = "Local-first security gateway for AI agent tool access"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = ["mcp>=2.3,<3"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "ruff>=0.11,<1",
+    "pyright>=1.1.400,<2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/myshield"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"

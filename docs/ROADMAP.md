@@ -1,0 +1,16 @@
+# Roadmap
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 0 | Packaging, tooling, design and CI scaffold | In progress |
+| 1 | Local stdio gateway and trusted mock integration | Planned |
+| 2 | Policy, approvals and durable state | Planned |
+| 3 | Task contracts and revisions | Planned |
+| 4 | Privacy and risk-based inspection | Planned |
+| 5 | Coverage inventory and dashboard | Planned |
+| 6 | Security Lab | Planned |
+| 7 | Visual data flow | Planned |
+| 8 | Additional transports and isolation | Planned |
+| 9 | Enterprise capabilities after validation | Deferred |
+
+Each slice requires tests and updated design evidence before it is marked complete.
