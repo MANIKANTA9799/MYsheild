@@ -28,4 +28,4 @@ Optional [task permissions](docs/TASKS.md) enforce versioned scopes, expiry and 
 
 ## Local inspection
 
-The gateway performs deterministic synthetic-marker checks at request and response boundaries. Review the [inspection design](docs/lld/inspection.md) and [privacy notes](docs/security/PRIVACY.md) for coverage and limits.
+The gateway performs deterministic synthetic-marker and credential-format checks at request and response boundaries. Review the [inspection design](docs/lld/inspection.md) and [privacy notes](docs/security/PRIVACY.md) for coverage and limits.

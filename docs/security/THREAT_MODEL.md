@@ -29,4 +29,4 @@ References include the [MCP transport specification](https://modelcontextprotoco
 
 ## Content disclosure
 
-The gateway inspects synthetic markers in requests and responses. Unsupported response modalities fail closed. This control cannot identify arbitrary secrets or prevent downstream side effects. See [privacy](PRIVACY.md) and [inspection](../lld/inspection.md).
+The gateway inspects synthetic markers and selected credential formats in requests and responses. Unsupported response modalities fail closed. This control cannot identify arbitrary secrets or prevent downstream side effects. See [privacy](PRIVACY.md) and [inspection](../lld/inspection.md).

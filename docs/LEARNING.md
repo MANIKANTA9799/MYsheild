@@ -33,3 +33,5 @@ The gateway can require a registered task for each call. The administrator CLI c
 ## Inspection implementation
 
 The gateway now blocks synthetic sensitive markers before dispatch and before returning results. Unsupported response modalities and inspection failures are blocked. The current rule does not provide general secret detection.
+
+Credential patterns provide useful local signals, but matching a format does not establish validity. Audit reasons use an allowlist so detector output cannot introduce matched values into logs.

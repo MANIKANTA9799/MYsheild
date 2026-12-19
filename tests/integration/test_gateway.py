@@ -17,6 +17,8 @@ from myshield.protocol.definitions import fingerprint
 from myshield.tasks.cli import main as tasks_cli
 from myshield.tasks.runtime import TaskRuntime
 
+FAKE_TOKEN = "gh" + "p_" + "A" * 36
+
 
 def make_config(
     root: Path,
@@ -49,6 +51,8 @@ def make_config(
                     "oversize",
                     "leaky",
                     "image",
+                    "credential",
+                    FAKE_TOKEN,
                     "MS_TEST_SECRET_ABCDEFGH",
                 ],
                 "expires_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
@@ -404,3 +408,23 @@ def test_synthetic_secret_is_blocked_at_both_boundaries(tmp_path: Path) -> None:
     assert "inspection_response_blocked" in audit
     assert "inspection_response_error" in audit
     assert "MS_TEST_SECRET_" not in audit
+
+
+def test_credential_formats_are_blocked_without_logging_values(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+
+    async def exercise() -> None:
+        async with gateway_client(config) as client:
+            assert (
+                await client.call_tool("demo__read_document", {"document": FAKE_TOKEN})
+            ).is_error
+            result = await client.call_tool("demo__read_document", {"document": "credential"})
+            assert result.is_error
+            assert "AKIA" not in str(result)
+
+    asyncio.run(exercise())
+    assert (tmp_path / "trace.txt").read_text().splitlines() == ["read_document"]
+    audit = (tmp_path / "audit.jsonl").read_text()
+    assert "github_token" in audit and "aws_access_key_id" in audit
+    assert FAKE_TOKEN not in audit
+    assert "AKIA" not in audit

@@ -17,4 +17,4 @@ Audit files have no automatic retention or rotation yet. Administrators should m
 
 ## Inspection
 
-The current detector recognizes a synthetic marker only. It has no external provider and does not persist matched values. Unsupported response modalities are blocked. Real secret detection, data classification and optional external inspection remain planned.
+The local detector recognizes synthetic markers and selected GitHub token, AWS access key ID and private-key header formats. It has no external provider and does not persist matched values. Unsupported response modalities are blocked. Broader data classification and optional external inspection remain planned.

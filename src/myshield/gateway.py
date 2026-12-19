@@ -12,7 +12,13 @@ from mcp.server.stdio import stdio_server
 from myshield.approvals.runtime import ApprovalRuntime
 from myshield.audit import AuditSink
 from myshield.config import GatewayConfig
-from myshield.inspection.local import InspectionStatus, Inspector, LocalInspector, inspect_response
+from myshield.inspection.local import (
+    InspectionStatus,
+    Inspector,
+    LocalInspector,
+    inspect_response,
+    inspection_reason,
+)
 from myshield.policy.contracts import (
     CallContext,
     Decision,
@@ -181,17 +187,13 @@ class Gateway:
             return failure("Request denied.")
         try:
             inspection = self.inspector.inspect({"document": resource})
-            inspection_reason = (
-                "inspection_request_blocked"
-                if inspection.status is InspectionStatus.BLOCKED
-                else "inspection_request_error"
-            )
+            reason = inspection_reason("request", inspection)
         except Exception:
             inspection = None
-            inspection_reason = "inspection_request_error"
+            reason = inspection_reason("request", None)
         if inspection is None or inspection.status is not InspectionStatus.CLEAN:
             try:
-                self.record(event_id, audit_name, "deny", inspection_reason, "not_dispatched")
+                self.record(event_id, audit_name, "deny", reason, "not_dispatched")
             except OSError:
                 return failure("Required audit unavailable.")
             return failure("Request blocked by content inspection.")
@@ -305,17 +307,13 @@ class Gateway:
             return failure("Upstream response exceeded the configured limit.")
         try:
             inspection = inspect_response(self.inspector, result)
-            inspection_reason = (
-                "inspection_response_blocked"
-                if inspection.status is InspectionStatus.BLOCKED
-                else "inspection_response_error"
-            )
+            reason = inspection_reason("response", inspection)
         except Exception:
             inspection = None
-            inspection_reason = "inspection_response_error"
+            reason = inspection_reason("response", None)
         if inspection is None or inspection.status is not InspectionStatus.CLEAN:
             try:
-                self.record(event_id, audit_name, "allow", inspection_reason, "response_rejected")
+                self.record(event_id, audit_name, "allow", reason, "response_rejected")
             except OSError:
                 return failure("Audit failed after dispatch; outcome may be unknown.")
             return failure("Upstream response blocked by content inspection.")

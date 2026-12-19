@@ -14,6 +14,7 @@ from myshield.inspection.local import (
     InspectionStatus,
     LocalInspector,
     inspect_response,
+    inspection_reason,
 )
 from myshield.mock_server import TOOLS
 
@@ -106,3 +107,44 @@ def test_inspection_failure_blocks_the_boundary(
     asyncio.run(exercise())
     assert client.calls == expected_dispatches
     assert "inspection_" in audit.read_text()
+
+
+@pytest.mark.parametrize(
+    ("value", "rule"),
+    [
+        ("gh" + "p_" + "A" * 36, "github_token"),
+        ("github_" + "pat_" + "A" * 40, "github_token"),
+        ("AKIA" + "A" * 16, "aws_access_key_id"),
+        ("ASIA" + "B" * 16, "aws_access_key_id"),
+        ("-----BEGIN " + "RSA PRIVATE KEY-----", "private_key_header"),
+        ("-----BEGIN " + "OPENSSH PRIVATE KEY-----", "private_key_header"),
+        ("-----BEGIN " + "PRIVATE KEY-----", "private_key_header"),
+    ],
+)
+def test_credential_formats_use_synthetic_values(value: str, rule: str) -> None:
+    result = LocalInspector().inspect({"nested": ["prefix " + value + " suffix"]})
+    assert result.status is InspectionStatus.BLOCKED
+    assert result.rule == rule
+    assert value not in result.rule
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "gh" + "p_short",
+        "github_" + "pat_short",
+        "AKIA" + "A" * 15,
+        "AKIA" + "A" * 17,
+        "ordinary uppercase IDENTIFIER123456",
+        "0123456789abcdef" * 3,
+        "-----BEGIN PUBLIC KEY-----",
+    ],
+)
+def test_ordinary_values_are_not_classified_as_credentials(value: str) -> None:
+    assert LocalInspector().inspect(value).status is InspectionStatus.CLEAN
+
+
+def test_audit_reason_excludes_unknown_detector_output() -> None:
+    result = InspectionResult(InspectionStatus.BLOCKED, "private-value")
+    assert inspection_reason("request", result) == "inspection_request_blocked"
+    assert inspection_reason("response", None) == "inspection_response_error"

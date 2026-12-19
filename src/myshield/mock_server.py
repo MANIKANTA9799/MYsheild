@@ -39,6 +39,8 @@ async def serve(trace: Path | None, drift_file: Path | None) -> None:
                 stream.write(params.name + "\n")
         if params.arguments and params.arguments.get("document") == "slow":
             await asyncio.sleep(5)
+        if params.arguments and params.arguments.get("document") == "credential":
+            return types.CallToolResult(content=[types.TextContent(text="AKIA" + "A" * 16)])
         if params.arguments and params.arguments.get("document") == "image":
             return types.CallToolResult(
                 content=[types.ImageContent(data="AA==", mime_type="image/png")]

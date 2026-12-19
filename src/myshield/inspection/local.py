@@ -1,14 +1,22 @@
-"""Bounded deterministic inspection for synthetic sensitive markers."""
+"""Bounded deterministic inspection for sensitive markers and credential formats."""
 
 import math
 import re
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol, cast
+from typing import Literal, Protocol, cast
 
 from mcp import types
 
-_MARKER = re.compile(r"MS_TEST_SECRET_[A-Za-z0-9]{8,64}")
+_RULES = (
+    ("synthetic_secret", re.compile(r"MS_TEST_SECRET_[A-Za-z0-9]{8,64}")),
+    ("github_token", re.compile(r"(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{36,}")),
+    ("aws_access_key_id", re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9])")),
+    (
+        "private_key_header",
+        re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
+    ),
+)
 
 
 class InspectionStatus(StrEnum):
@@ -21,6 +29,24 @@ class InspectionStatus(StrEnum):
 class InspectionResult:
     status: InspectionStatus
     rule: str
+
+
+def inspection_reason(
+    boundary: Literal["request", "response"], result: InspectionResult | None
+) -> str:
+    """Expose only known rule names in audit metadata."""
+    status = "blocked" if result and result.status is InspectionStatus.BLOCKED else "error"
+    public_rules = {
+        "synthetic_secret",
+        "github_token",
+        "aws_access_key_id",
+        "private_key_header",
+        "inspection_limit",
+        "unsupported_value",
+        "unsupported_content",
+    }
+    suffix = f".{result.rule}" if result and result.rule in public_rules else ""
+    return f"inspection_{boundary}_{status}{suffix}"
 
 
 class Inspector(Protocol):
@@ -43,8 +69,9 @@ class LocalInspector:
                 characters += len(item)
                 if characters > 1_048_576:
                     return InspectionResult(InspectionStatus.ERROR, "inspection_limit")
-                if _MARKER.search(item):
-                    return InspectionResult(InspectionStatus.BLOCKED, "synthetic_secret")
+                for rule, pattern in _RULES:
+                    if pattern.search(item):
+                        return InspectionResult(InspectionStatus.BLOCKED, rule)
             elif item is None or isinstance(item, (bool, int)):
                 return None
             elif isinstance(item, float):
