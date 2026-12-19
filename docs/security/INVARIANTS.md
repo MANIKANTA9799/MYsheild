@@ -18,3 +18,11 @@
 | Audit failure blocks dispatch | Pre-dispatch audit append | `test_audit_failure_blocks_dispatch` | Local administrators can alter audit files |
 | Lost responses do not trigger retries | Gateway timeout handling | `test_timeout_records_unknown_without_retry` | Upstream side effects can already have occurred |
 | Audit excludes raw arguments and results | Metadata-only audit event | `test_stdio_authorization_and_private_audit` | Metadata may still be sensitive |
+
+## Approval store evidence
+
+| Invariant | Enforcement | Test evidence | Remaining risk |
+| --- | --- | --- | --- |
+| Approval matches the exact request | Versioned keyed binding | `test_changed_request_cannot_consume` | Trusted key provisioning remains pending |
+| Approval can be consumed once | SQLite immediate transaction | `test_concurrent_consumption_has_one_winner`, `test_consumption_is_single_use_across_restart` | Database rollback by a local administrator can restore state |
+| Expired or revoked approvals cannot be used | Transactional state checks | `test_expiry_revocation_and_wrong_key` | Callers must supply a trusted clock |

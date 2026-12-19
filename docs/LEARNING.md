@@ -13,3 +13,7 @@ Review resource boundaries, dispatch-time checks, unknown outcomes and audit fai
 ## Gateway implementation
 
 The stdio gateway now exercises scoped read grants, pinned definitions and sanitized audit events through real subprocess tests. Review [the gateway design](lld/gateway.md) for enforcement limits.
+
+## Approval storage
+
+The standalone approval store binds exact requests and consumes approvals atomically. Review the [approval design](lld/approvals.md) for the transaction boundary and key-management requirements. Human review and gateway integration remain pending.

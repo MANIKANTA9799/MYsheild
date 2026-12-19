@@ -21,3 +21,5 @@ uv run --locked pyright
 Python 3.13 is the initial supported runtime. The lockfile records resolved dependencies. CI is configured for Windows and Linux; platform support depends on passing checks.
 
 See [the product brief](docs/PRD.md), [architecture](docs/HLD.md), [threat model](docs/security/THREAT_MODEL.md) and [roadmap](docs/ROADMAP.md).
+
+A standalone [approval store](docs/lld/approvals.md) is available for trusted local integration. Human approval and gateway dispatch are not connected to it yet.

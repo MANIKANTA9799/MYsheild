@@ -17,3 +17,7 @@ The current tests verify package import and MCP SDK availability on Python 3.13.
 `tests/integration/test_gateway.py` runs real MCP subprocesses against synthetic data. It checks authorized dispatch, direct denied calls, invalid arguments, definition drift and reversion, audit failure, and timeout without retry.
 
 The opt-in Codex probe exercises discovery and a synthetic tool call through the Codex app-server. It requires a local Codex installation and is not part of the default CI suite.
+
+## Approval store checks
+
+The standalone store tests exact binding, concurrent consumption, restart, expiry, revocation, key mismatch and schema version rejection. Gateway approval integration remains pending.
