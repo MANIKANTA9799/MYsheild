@@ -37,3 +37,7 @@ The read-only [coverage report](docs/COVERAGE.md) inspects a supplied Codex conf
 ## Security Lab
 
 Run the [offline synthetic regression suite](docs/LAB.md) with `uv run --locked myshield lab`.
+
+## Visual data flow
+
+The [local flow report](docs/FLOW.md) renders audit metadata as a self-contained HTML view.

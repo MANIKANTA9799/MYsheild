@@ -9,7 +9,7 @@
 | 4 | Privacy and risk-based inspection | In progress |
 | 5 | Coverage inventory and dashboard | In progress |
 | 6 | Security Lab | In progress |
-| 7 | Visual data flow | Planned |
+| 7 | Visual data flow | In progress |
 | 8 | Additional transports and isolation | Planned |
 | 9 | Enterprise capabilities after validation | Deferred |
 

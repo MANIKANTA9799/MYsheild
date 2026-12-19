@@ -51,3 +51,7 @@ The dashboard unit tests cover HTML escaping, empty inventories, state counts an
 ## Security Lab evidence
 
 The lab runs synthetic gateway scenarios and verifies expected decisions and dispatch counts. Unit tests also check that an incorrect expectation produces a failed result.
+
+## Flow evidence
+
+Flow tests cover event correlation, uncertain outcomes, escaping, input limits and exclusive report creation.

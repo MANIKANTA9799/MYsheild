@@ -1,0 +1,65 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from myshield.flow.cli import main
+from myshield.flow.report import FlowEvent, read_events, render_flow, stages
+
+
+def write_events(path: Path, outcomes: list[str]) -> None:
+    records = [
+        {
+            "event_id": "event-1",
+            "session": "session-1",
+            "tool": "demo__read_document",
+            "decision": "allow",
+            "reason": "allowed",
+            "outcome": outcome,
+        }
+        for outcome in outcomes
+    ]
+    path.write_text("\n".join(json.dumps(record) for record in records), encoding="utf-8")
+
+
+def test_flow_uses_latest_record_and_preserves_uncertainty(tmp_path: Path) -> None:
+    audit = tmp_path / "audit.jsonl"
+    write_events(audit, ["dispatch_pending", "unknown"])
+    events = read_events(audit)
+    assert len(events) == 1
+    assert stages(events[0]) == ("Dispatch uncertain", "Outcome unknown")
+    write_events(audit, ["dispatch_pending", "not_dispatched"])
+    assert stages(read_events(audit)[0]) == ("Not dispatched", "No downstream response")
+    write_events(audit, ["dispatch_pending", "response_rejected"])
+    assert stages(read_events(audit)[0]) == ("Response observed", "Response blocked")
+
+
+def test_flow_escapes_metadata_and_limits_display() -> None:
+    event = FlowEvent("id", "session", "<script>", "allow", "<img>", "completed")
+    html = render_flow([event] * 201)
+    assert "<script>" not in html
+    assert "&lt;script&gt;" in html
+    assert "&lt;img&gt;" in html
+    assert html.count("<article>") == 200
+
+
+def test_flow_cli_refuses_overwrite_and_invalid_input(tmp_path: Path) -> None:
+    audit = tmp_path / "audit.jsonl"
+    report = tmp_path / "report.html"
+    write_events(audit, ["completed"])
+    args = ["--audit", str(audit), "--html", str(report)]
+    main(args)
+    original = report.read_text(encoding="utf-8")
+    with pytest.raises(SystemExit):
+        main(args)
+    assert report.read_text(encoding="utf-8") == original
+    audit.write_text('{"tool":"bad"}', encoding="utf-8")
+    with pytest.raises(ValueError):
+        read_events(audit)
+
+
+def test_flow_rejects_oversized_input(tmp_path: Path) -> None:
+    audit = tmp_path / "audit.jsonl"
+    audit.write_bytes(b"x" * 2_097_153)
+    with pytest.raises(ValueError):
+        read_events(audit)
