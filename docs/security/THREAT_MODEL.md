@@ -26,3 +26,7 @@ Treat client arguments, tool definitions and results as untrusted. Trusted confi
 Controls are planned until backed by implementation and tests. Future approval replay and policy drift require additional tests.
 
 References include the [MCP transport specification](https://modelcontextprotocol.io/specification/latest/basic/transports) and [OWASP prompt injection guidance](https://genai.owasp.org/llm2026/llm012026-prompt-injection/).
+
+## Content disclosure
+
+The gateway inspects synthetic markers in requests and responses. Unsupported response modalities fail closed. This control cannot identify arbitrary secrets or prevent downstream side effects. See [privacy](PRIVACY.md) and [inspection](../lld/inspection.md).

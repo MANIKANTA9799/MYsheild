@@ -25,3 +25,7 @@ See [the product brief](docs/PRD.md), [architecture](docs/HLD.md), [threat model
 Optional [trusted local approvals](docs/APPROVALS.md) connect the administrator CLI to single-use gateway dispatch. Review the [trust boundary](docs/lld/approvals.md) before enabling them.
 
 Optional [task permissions](docs/TASKS.md) enforce versioned scopes, expiry and revocation through the gateway and trusted administrator CLI.
+
+## Local inspection
+
+The gateway performs deterministic synthetic-marker checks at request and response boundaries. Review the [inspection design](docs/lld/inspection.md) and [privacy notes](docs/security/PRIVACY.md) for coverage and limits.

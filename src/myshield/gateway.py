@@ -12,6 +12,7 @@ from mcp.server.stdio import stdio_server
 from myshield.approvals.runtime import ApprovalRuntime
 from myshield.audit import AuditSink
 from myshield.config import GatewayConfig
+from myshield.inspection.local import InspectionStatus, Inspector, LocalInspector, inspect_response
 from myshield.policy.contracts import (
     CallContext,
     Decision,
@@ -68,11 +69,13 @@ class Gateway:
         audit: AuditSink,
         approvals: ApprovalRuntime | None = None,
         tasks: TaskRuntime | None = None,
+        inspector: Inspector | None = None,
     ) -> None:
         self.config = config
         self.audit = audit
         self.approvals = approvals
         self.tasks = tasks
+        self.inspector = inspector if inspector is not None else LocalInspector()
         self.session = str(uuid4())
         self.suspended: set[str] = set()
 
@@ -176,6 +179,22 @@ class Gateway:
             except OSError:
                 return failure("Required audit unavailable.")
             return failure("Request denied.")
+        try:
+            inspection = self.inspector.inspect({"document": resource})
+            inspection_reason = (
+                "inspection_request_blocked"
+                if inspection.status is InspectionStatus.BLOCKED
+                else "inspection_request_error"
+            )
+        except Exception:
+            inspection = None
+            inspection_reason = "inspection_request_error"
+        if inspection is None or inspection.status is not InspectionStatus.CLEAN:
+            try:
+                self.record(event_id, audit_name, "deny", inspection_reason, "not_dispatched")
+            except OSError:
+                return failure("Required audit unavailable.")
+            return failure("Request blocked by content inspection.")
         try:
             tools = await self.registry(client)
             policy = self.snapshot(tools)
@@ -284,6 +303,22 @@ class Gateway:
             except OSError:
                 return failure("Audit failed after dispatch; outcome may be unknown.")
             return failure("Upstream response exceeded the configured limit.")
+        try:
+            inspection = inspect_response(self.inspector, result)
+            inspection_reason = (
+                "inspection_response_blocked"
+                if inspection.status is InspectionStatus.BLOCKED
+                else "inspection_response_error"
+            )
+        except Exception:
+            inspection = None
+            inspection_reason = "inspection_response_error"
+        if inspection is None or inspection.status is not InspectionStatus.CLEAN:
+            try:
+                self.record(event_id, audit_name, "allow", inspection_reason, "response_rejected")
+            except OSError:
+                return failure("Audit failed after dispatch; outcome may be unknown.")
+            return failure("Upstream response blocked by content inspection.")
         try:
             self.record(
                 event_id,

@@ -51,3 +51,12 @@
 | Calls require the active task scope in task mode | Gateway dispatch check | `test_task_scope_expansion_and_approval_revision` | Task mode is opt-in |
 | Expansion invalidates old approvals | Task ID and revision in approval binding | `test_task_scope_expansion_and_approval_revision` | Revocation cannot undo dispatched work |
 | Revocation blocks subsequent calls | Latest task lookup before dispatch | `test_task_scope_expansion_and_approval_revision` | Same-user processes can control local state |
+
+## Inspection evidence
+
+| Invariant | Enforcement | Test evidence | Remaining risk |
+| --- | --- | --- | --- |
+| Synthetic marker requests never dispatch | Local request inspection | `test_synthetic_secret_is_blocked_at_both_boundaries` | Encoded or unknown secrets can pass |
+| Blocked responses never reach the client | Local response inspection | `test_synthetic_secret_is_blocked_at_both_boundaries` | Upstream actions may already have occurred |
+| Inspection failures block the boundary | Gateway inspection gate | `test_inspection_failure_blocks_the_boundary` | Transport decoding precedes inspection |
+| Unsupported modalities are rejected | Response inspection | `test_response_inspection_covers_metadata_and_split_text` | No image or audio analysis is implemented |

@@ -31,3 +31,7 @@ Subprocess integration tests exercise actual stdio connections, hidden-tool call
 Startup has a separate timeout from tool calls. A cancelled dispatch records an unknown outcome when the audit sink is available. Responses above `max_response_bytes` are rejected after decoding and recorded as rejected. This limit does not bound the SDK's transport buffer or memory used while decoding.
 
 Multi-round-trip and task request fields are unsupported and rejected.
+
+## Content inspection
+
+Request and response inspection is a mandatory local gate for the supported document contract. See [inspection design](inspection.md) for supported content, failure handling and limits.

@@ -33,3 +33,7 @@ Gateway tests exercise trusted CLI confirmation, dispatch once, replay denial, m
 ## Integrated task checks
 
 The stdio integration test exercises task registration, scope expansion, approval invalidation and revocation. The task store tests duplicate session rejection and concurrent revisions.
+
+## Inspection evidence
+
+`tests/unit/test_inspection.py` covers nested data, split text, unsupported content, bounded inputs and detector failures. `test_synthetic_secret_is_blocked_at_both_boundaries` exercises the real stdio path with synthetic markers and an image response.

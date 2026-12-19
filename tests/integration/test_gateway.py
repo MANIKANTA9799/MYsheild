@@ -42,7 +42,15 @@ def make_config(
                 "tool": "read_document",
                 "fingerprint": fingerprint(TOOLS[0]),
                 "risk": "read",
-                "documents": ["notes", "secret-id", "slow", "oversize"],
+                "documents": [
+                    "notes",
+                    "secret-id",
+                    "slow",
+                    "oversize",
+                    "leaky",
+                    "image",
+                    "MS_TEST_SECRET_ABCDEFGH",
+                ],
                 "expires_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
             },
             {
@@ -372,3 +380,27 @@ def test_task_scope_expansion_and_approval_revision(
         "read_document",
         "delete_document",
     ]
+
+
+def test_synthetic_secret_is_blocked_at_both_boundaries(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+
+    async def exercise() -> None:
+        async with gateway_client(config) as client:
+            request = await client.call_tool(
+                "demo__read_document", {"document": "MS_TEST_SECRET_ABCDEFGH"}
+            )
+            assert request.is_error
+            response = await client.call_tool("demo__read_document", {"document": "leaky"})
+            assert response.is_error
+            assert "MS_TEST_SECRET_" not in str(response)
+            image = await client.call_tool("demo__read_document", {"document": "image"})
+            assert image.is_error
+
+    asyncio.run(exercise())
+    assert (tmp_path / "trace.txt").read_text().splitlines() == ["read_document", "read_document"]
+    audit = (tmp_path / "audit.jsonl").read_text()
+    assert "inspection_request_blocked" in audit
+    assert "inspection_response_blocked" in audit
+    assert "inspection_response_error" in audit
+    assert "MS_TEST_SECRET_" not in audit
