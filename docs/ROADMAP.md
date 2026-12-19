@@ -8,7 +8,7 @@
 | 3 | Task contracts and revisions | In progress |
 | 4 | Privacy and risk-based inspection | In progress |
 | 5 | Coverage inventory and dashboard | In progress |
-| 6 | Security Lab | Planned |
+| 6 | Security Lab | In progress |
 | 7 | Visual data flow | Planned |
 | 8 | Additional transports and isolation | Planned |
 | 9 | Enterprise capabilities after validation | Deferred |

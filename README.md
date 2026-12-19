@@ -33,3 +33,7 @@ The gateway performs deterministic synthetic-marker and credential-format checks
 ## Coverage inventory
 
 The read-only [coverage report](docs/COVERAGE.md) inspects a supplied Codex configuration and highlights direct routes. Runtime mediation requires separate verification.
+
+## Security Lab
+
+Run the [offline synthetic regression suite](docs/LAB.md) with `uv run --locked myshield lab`.

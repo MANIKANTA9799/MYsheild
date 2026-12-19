@@ -18,6 +18,7 @@ from myshield.audit import AuditSink
 from myshield.config import GatewayConfig, load_config
 from myshield.coverage.cli import main as coverage_main
 from myshield.gateway import Gateway, discover
+from myshield.lab.cli import main as lab_main
 from myshield.protocol.definitions import fingerprint
 from myshield.tasks.cli import main as tasks_main
 from myshield.tasks.runtime import TaskRuntime
@@ -60,6 +61,9 @@ async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["lab"]:
+        lab_main(sys.argv[2:])
+        return
     if sys.argv[1:2] == ["coverage"]:
         coverage_main(sys.argv[2:])
         return

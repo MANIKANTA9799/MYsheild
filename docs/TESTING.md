@@ -47,3 +47,7 @@ Credential-format tests use synthetic values, including near misses. The stdio i
 ## Dashboard evidence
 
 The dashboard unit tests cover HTML escaping, empty inventories, state counts and exclusive file creation.
+
+## Security Lab evidence
+
+The lab runs synthetic gateway scenarios and verifies expected decisions and dispatch counts. Unit tests also check that an incorrect expectation produces a failed result.
