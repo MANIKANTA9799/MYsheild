@@ -23,3 +23,9 @@ The report describes configuration declarations. A command can itself launch a w
 Codex can load project, profile, system, plugin and command-line configuration in addition to the supplied file. This report does not resolve those layers or discover every bypass. Direct client tools are outside its scope. Review the effective configuration and verify live gateway traffic separately. No configuration is modified.
 
 See the [Codex configuration guide](https://developers.openai.com/codex/config-basic/) for configuration precedence.
+
+## Local dashboard
+
+Add `--html coverage-report.html` to the coverage command to create a self-contained HTML report. Open the file locally in a browser. The command also prints the JSON inventory.
+
+The output file must be new. Choose a private location if server names are sensitive. The report uses escaped text, includes no scripts or remote resources, and does not establish live mediation.

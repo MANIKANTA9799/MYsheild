@@ -43,3 +43,7 @@ Credential-format tests use synthetic values, including near misses. The stdio i
 ## Coverage evidence
 
 `tests/unit/test_coverage.py` covers route classification, malformed input, output privacy and read-only configuration inspection.
+
+## Dashboard evidence
+
+The dashboard unit tests cover HTML escaping, empty inventories, state counts and exclusive file creation.
