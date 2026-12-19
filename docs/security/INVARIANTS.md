@@ -34,3 +34,12 @@
 | Mandatory denial wins over approval | Policy gate before consumption | `test_mandatory_deny_blocks_approval` | Local configuration must be trusted |
 | Exact approval dispatches once | Bound SQLite consumption | `test_trusted_approval_dispatches_once`, `test_matching_consumption_is_atomic_and_scoped` | Same-user processes can control local state |
 | Noninteractive grant is rejected | Administrator CLI terminal check | `test_approval_requires_interactive_terminal` | Terminal checks cannot prove human presence |
+
+## Task contract evidence
+
+| Invariant | Enforcement | Test evidence | Remaining risk |
+| --- | --- | --- | --- |
+| Task scope intersects current ceiling | Contract authorization | `test_scope_intersects_current_ceiling_and_identity` | Gateway integration remains pending |
+| Expansion requires current revision | SQLite transaction | `test_concurrent_expansions_have_one_winner` | Trusted administrative review is not yet connected |
+| Revoked tasks cannot authorize | Latest-state lookup | `test_authorize_reads_current_revocation_and_revision` | Revocation cannot undo dispatched work |
+| Raw resource values are excluded | Keyed scope binding | `test_expansion_preserves_identity_and_history` | Identity and purpose metadata remain local |

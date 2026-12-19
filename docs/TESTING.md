@@ -25,3 +25,7 @@ The standalone store tests exact binding, concurrent consumption, restart, expir
 ## Integrated approval evidence
 
 Gateway tests exercise trusted CLI confirmation, dispatch once, replay denial, mandatory denial and noninteractive rejection. Store tests cover matching consumption under concurrent callers.
+
+## Task contract checks
+
+`tests/unit/test_task_contracts.py` checks scope intersection, revision conflicts, expiry, revocation, concurrent expansion, persistence and resource privacy.

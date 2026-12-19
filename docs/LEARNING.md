@@ -21,3 +21,7 @@ The standalone approval store binds exact requests and consumes approvals atomic
 ## Trusted approval integration
 
 The gateway now consumes exact, single-use approvals issued through the local administrator CLI. Review the [approval workflow](APPROVALS.md) and its OS trust assumptions.
+
+## Task contracts
+
+The task store preserves task identity across reviewed expansions. Its scope checks intersect task permissions with the current policy ceiling. Gateway dispatch integration remains pending.

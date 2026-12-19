@@ -5,7 +5,7 @@
 | 0 | Packaging, tooling, design and CI scaffold | Complete |
 | 1 | Local stdio gateway and trusted mock integration | In progress |
 | 2 | Policy, approvals and durable state | In progress |
-| 3 | Task contracts and revisions | Planned |
+| 3 | Task contracts and revisions | In progress |
 | 4 | Privacy and risk-based inspection | Planned |
 | 5 | Coverage inventory and dashboard | Planned |
 | 6 | Security Lab | Planned |
