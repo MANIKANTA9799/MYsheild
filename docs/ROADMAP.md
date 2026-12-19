@@ -2,7 +2,7 @@
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 0 | Packaging, tooling, design and CI scaffold | In progress |
+| 0 | Packaging, tooling, design and CI scaffold | Complete |
 | 1 | Local stdio gateway and trusted mock integration | Planned |
 | 2 | Policy, approvals and durable state | Planned |
 | 3 | Task contracts and revisions | Planned |

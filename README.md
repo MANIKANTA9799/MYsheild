@@ -4,7 +4,7 @@ MyShield is a local-first security gateway and assessment workspace for AI agent
 
 ## Current status
 
-Foundation scaffold only. Gateway enforcement, tool discovery and audit persistence are not implemented yet. Do not use this version to protect real tools.
+The foundation and pure in-memory policy evaluator are implemented. Gateway enforcement, tool discovery and audit persistence are not implemented yet. Do not use this version to protect real tools.
 
 ## Development
 
