@@ -38,3 +38,7 @@ The inventory inspects a single supplied configuration file. It cannot establish
 ## Executable integrity
 
 An optional SHA-256 pin checks the configured executable before launch. Local file replacement can race the check. Scripts, dependencies and runtime behavior remain outside the pin. OS isolation is still required for stronger containment.
+
+## Session controls
+
+Configured session exposure blocks declared egress after potential sensitive access. State is process-local and resets on restart. Classification mistakes, unmediated routes and hidden downstream behavior remain outside this control. See ADR 0002.

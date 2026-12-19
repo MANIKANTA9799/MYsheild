@@ -2,7 +2,7 @@
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html import escape
 from pathlib import Path
 from typing import cast
@@ -18,6 +18,9 @@ class FlowEvent:
     decision: str
     reason: str
     outcome: str
+    task_id: str | None = None
+    task_revision: int | None = None
+    exposure: str | None = None
 
 
 def read_events(path: Path) -> list[FlowEvent]:
@@ -43,12 +46,33 @@ def read_events(path: Path) -> list[FlowEvent]:
             if not isinstance(value, str) or not _TOKEN.fullmatch(value):
                 raise ValueError("Invalid audit field")
             values.append(value)
-        event = FlowEvent(*values)
+        task_id = record.get("task_id")
+        revision = record.get("task_revision")
+        exposure = record.get("exposure")
+        if task_id is not None and (not isinstance(task_id, str) or not _TOKEN.fullmatch(task_id)):
+            raise ValueError("Invalid task ID")
+        if revision is not None and (type(revision) is not int or revision < 1):
+            raise ValueError("Invalid task revision")
+        if exposure is not None and exposure not in (
+            "potential_sensitive",
+            "session_previously_exposed",
+            "unclassified",
+        ):
+            raise ValueError("Invalid exposure")
+        event = FlowEvent(values[0], values[1], values[2], values[3], values[4], values[5])
+        event = replace(event, task_id=task_id, task_revision=revision, exposure=exposure)
         if event.tool == "gateway" and event.reason == "session_started":
             continue
         key = (event.session, event.event_id)
         # Keep the latest record for each call, in order of its last appearance.
-        events.pop(key, None)
+        previous = events.pop(key, None)
+        if previous is not None:
+            event = replace(
+                event,
+                task_id=event.task_id or previous.task_id,
+                task_revision=event.task_revision or previous.task_revision,
+                exposure=event.exposure or previous.exposure,
+            )
         events[key] = event
     return list(events.values())
 
@@ -69,11 +93,16 @@ def render_flow(events: list[FlowEvent]) -> str:
     cards: list[str] = []
     for event in reversed(events[-200:]):
         downstream, response = stages(event)
+        context = ""
+        if event.task_id:
+            context += f"<p>Task {escape(event.task_id)} · Revision {event.task_revision}</p>"
+        if event.exposure:
+            context += f"<p>Inferred exposure at dispatch intent · {escape(event.exposure)}</p>"
         cards.append(
             "<article>"
             f"<h2>{escape(event.tool)}</h2>"
             f"<p>Decision {escape(event.decision)} · {escape(event.reason)}</p>"
-            "<ol class='flow'>"
+            f"{context}<ol class='flow'>"
             "<li>Client request</li><li>Gateway</li>"
             f"<li>{escape(downstream)}</li><li>{escape(response)}</li></ol>"
             f"<small>Session {escape(event.session)} · Event {escape(event.event_id)}</small>"

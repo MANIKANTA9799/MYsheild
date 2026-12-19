@@ -63,3 +63,34 @@ def test_flow_rejects_oversized_input(tmp_path: Path) -> None:
     audit.write_bytes(b"x" * 2_097_153)
     with pytest.raises(ValueError):
         read_events(audit)
+
+
+def test_flow_preserves_task_and_inferred_exposure(tmp_path: Path) -> None:
+    from myshield.audit import AuditSink
+
+    audit = tmp_path / "audit.jsonl"
+    sink = AuditSink(audit)
+    sink.record(
+        event_id="event-1",
+        session="session-1",
+        tool="demo__read_document",
+        decision="allow",
+        reason="allowed",
+        outcome="dispatch_pending",
+        task_id="task-1",
+        task_revision=2,
+        exposure="potential_sensitive",
+    )
+    sink.record(
+        event_id="event-1",
+        session="session-1",
+        tool="demo__read_document",
+        decision="allow",
+        reason="upstream_response",
+        outcome="completed",
+    )
+    event = read_events(audit)[0]
+    assert event.task_id == "task-1"
+    assert event.task_revision == 2
+    assert event.exposure == "potential_sensitive"
+    assert "Inferred exposure" in render_flow([event])

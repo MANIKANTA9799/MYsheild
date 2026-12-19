@@ -68,7 +68,17 @@ class MemoryAudit(AuditSink):
         self.reasons: list[str] = []
 
     def record(
-        self, *, event_id: str, session: str, tool: str, decision: str, reason: str, outcome: str
+        self,
+        *,
+        event_id: str,
+        session: str,
+        tool: str,
+        decision: str,
+        reason: str,
+        outcome: str,
+        task_id: str | None = None,
+        task_revision: int | None = None,
+        exposure: str | None = None,
     ) -> None:
         self.reasons.append(reason)
 

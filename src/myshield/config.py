@@ -4,8 +4,9 @@ import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from myshield.policy.contracts import Risk, validate_aware_timestamp
 from myshield.protocol.definitions import document_resource, valid_identifier
@@ -62,6 +63,25 @@ class LocalStoreConfig(StrictConfig):
     key_file: str = Field(min_length=1, max_length=2048)
 
 
+class SessionExposureConfig(StrictConfig):
+    sensitive_documents: list[str] = Field(min_length=1, max_length=100)
+    egress_tools: list[str] = Field(min_length=1, max_length=256)
+
+    @field_validator("sensitive_documents")
+    @classmethod
+    def check_documents(cls, values: list[str]) -> list[str]:
+        if any(document_resource({"document": value}) is None for value in values):
+            raise ValueError("Invalid sensitive document ID")
+        return values
+
+    @field_validator("egress_tools")
+    @classmethod
+    def check_tools(cls, values: list[str]) -> list[str]:
+        if any(not valid_identifier(value) or "__" in value for value in values):
+            raise ValueError("Invalid egress tool identifier")
+        return values
+
+
 class GatewayConfig(StrictConfig):
     principal: str = Field(min_length=1, max_length=128)
     server: ServerConfig
@@ -73,6 +93,18 @@ class GatewayConfig(StrictConfig):
     startup_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     max_response_bytes: int = Field(default=262144, ge=1024, le=1048576)
+    max_in_flight: int = Field(default=8, ge=1, le=128)
+    max_calls_per_minute: int = Field(default=120, ge=1, le=10000)
+    max_calls_per_session: int = Field(default=1000, ge=1, le=1000000)
+    session_exposure: SessionExposureConfig | None = None
+
+    @model_validator(mode="after")
+    def check_exposure_tools(self) -> Self:
+        if self.session_exposure:
+            configured = {grant.tool for grant in self.grants}
+            if not set(self.session_exposure.egress_tools) <= configured:
+                raise ValueError("Egress tools must have configured grants")
+        return self
 
     @field_validator("denied_tools")
     @classmethod

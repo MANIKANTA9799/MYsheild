@@ -19,6 +19,14 @@ _RULES = (
 )
 
 
+def credential_rule(text: str) -> str | None:
+    """Return a credential format name without exposing the matching value."""
+    for rule, pattern in _RULES:
+        if rule != "synthetic_secret" and pattern.search(text):
+            return rule
+    return None
+
+
 class InspectionStatus(StrEnum):
     CLEAN = "clean"
     BLOCKED = "blocked"

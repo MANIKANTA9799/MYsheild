@@ -16,6 +16,9 @@ class AuditEvent:
     reason: str
     outcome: str
     timestamp: str
+    task_id: str | None = None
+    task_revision: int | None = None
+    exposure: str | None = None
 
 
 class AuditSink:
@@ -23,12 +26,32 @@ class AuditSink:
         self.path = path
 
     def record(
-        self, *, event_id: str, session: str, tool: str, decision: str, reason: str, outcome: str
+        self,
+        *,
+        event_id: str,
+        session: str,
+        tool: str,
+        decision: str,
+        reason: str,
+        outcome: str,
+        task_id: str | None = None,
+        task_revision: int | None = None,
+        exposure: str | None = None,
     ) -> None:
         event = AuditEvent(
-            event_id, session, tool, decision, reason, outcome, datetime.now(UTC).isoformat()
+            event_id,
+            session,
+            tool,
+            decision,
+            reason,
+            outcome,
+            datetime.now(UTC).isoformat(),
+            task_id,
+            task_revision,
+            exposure,
         )
-        line = json.dumps(asdict(event), separators=(",", ":")) + "\n"
+        data = {key: value for key, value in asdict(event).items() if value is not None}
+        line = json.dumps(data, separators=(",", ":")) + "\n"
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(line)
             stream.flush()

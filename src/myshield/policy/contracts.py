@@ -30,6 +30,7 @@ class Reason(StrEnum):
     APPROVAL_REQUIRED = "approval_required"
     APPROVED = "approved"
     APPROVAL_UNAVAILABLE = "approval_unavailable"
+    SESSION_EXPOSURE = "session_exposure"
     TASK_REQUIRED = "task_required"
     TASK_CHANGED = "task_changed"
     TASK_UNAVAILABLE = "task_unavailable"

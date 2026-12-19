@@ -37,6 +37,7 @@ from myshield.protocol.definitions import (
     supported_schema,
     valid_identifier,
 )
+from myshield.session_controls import Admission, SessionExposure
 from myshield.tasks.contracts import TaskContract
 from myshield.tasks.runtime import TaskRuntime, approval_revision
 
@@ -84,6 +85,14 @@ class Gateway:
         self.inspector = inspector if inspector is not None else LocalInspector()
         self.session = str(uuid4())
         self.suspended: set[str] = set()
+        self.admission = Admission(
+            config.max_in_flight, config.max_calls_per_minute, config.max_calls_per_session
+        )
+        exposure = config.session_exposure
+        self.exposure = SessionExposure(
+            set(exposure.sensitive_documents) if exposure else set(),
+            set(exposure.egress_tools) if exposure else set(),
+        )
 
     def snapshot(self, tools: list[types.Tool]) -> PolicySnapshot:
         definitions: list[ToolDefinition] = []
@@ -126,7 +135,18 @@ class Gateway:
         async with asyncio.timeout(self.config.timeout_seconds):
             return await discover(client)
 
-    def record(self, event_id: str, tool: str, decision: str, reason: str, outcome: str) -> None:
+    def record(
+        self,
+        event_id: str,
+        tool: str,
+        decision: str,
+        reason: str,
+        outcome: str,
+        *,
+        task_id: str | None = None,
+        task_revision: int | None = None,
+        exposure: str | None = None,
+    ) -> None:
         self.audit.record(
             event_id=event_id,
             session=self.session,
@@ -134,6 +154,9 @@ class Gateway:
             decision=decision,
             reason=reason,
             outcome=outcome,
+            task_id=task_id,
+            task_revision=task_revision,
+            exposure=exposure,
         )
 
     async def list_tools(self, client: Client) -> types.ListToolsResult:
@@ -166,6 +189,21 @@ class Gateway:
         return types.ListToolsResult(tools=visible)
 
     async def call_tool(
+        self, client: Client, params: types.CallToolRequestParams
+    ) -> types.CallToolResult:
+        rejected = self.admission.enter()
+        if rejected is not None:
+            try:
+                self.record(str(uuid4()), "gateway", "deny", rejected, "not_dispatched")
+            except OSError:
+                return failure("Required audit unavailable.")
+            return failure("Gateway call limit reached.")
+        try:
+            return await self._call_tool(client, params)
+        finally:
+            self.admission.leave()
+
+    async def _call_tool(
         self, client: Client, params: types.CallToolRequestParams
     ) -> types.CallToolResult:
         event_id = str(uuid4())
@@ -215,6 +253,9 @@ class Gateway:
             except OSError:
                 return failure("Required audit unavailable.")
             return failure("Tool registry unavailable.")
+        if decision.kind in (DecisionKind.ALLOW, DecisionKind.APPROVAL_REQUIRED):
+            if self.exposure.blocks(name, resource):
+                decision = Decision(DecisionKind.DENY, Reason.SESSION_EXPOSURE)
         task: TaskContract | None = None
         if self.tasks is not None and decision.kind in (
             DecisionKind.ALLOW,
@@ -252,6 +293,11 @@ class Gateway:
                 decision.kind.value,
                 decision.reason.value,
                 "dispatch_pending" if decision.kind is DecisionKind.ALLOW else "not_dispatched",
+                task_id=task.id if task else None,
+                task_revision=task.revision if task else None,
+                exposure=self.exposure.classification(resource)
+                if self.config.session_exposure and decision.kind is DecisionKind.ALLOW
+                else None,
             )
         except OSError:
             return failure("Required audit unavailable.")
@@ -281,6 +327,8 @@ class Gateway:
             except OSError:
                 pass
             return failure("Policy authorization expired or changed.")
+        # No await occurs between the exposure check and this conservative mark.
+        self.exposure.observe_dispatch(resource)
         try:
             async with asyncio.timeout(self.config.timeout_seconds):
                 result = await client.call_tool(

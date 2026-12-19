@@ -59,3 +59,7 @@ Flow tests cover event correlation, uncertain outcomes, escaping, input limits a
 ## Launch integrity evidence
 
 Launch tests cover matching and changed files, invalid pins, relative paths and refusal before spawning. A stdio integration test exercises a pinned interpreter.
+
+## Release validation
+
+The synthetic stdio smoke script checks the public client helper and audit outcomes. Session control tests cover rolling limits and concurrent exposure. Policy comparison and detector evaluation use synthetic fixtures. CI builds the source distribution and wheel.

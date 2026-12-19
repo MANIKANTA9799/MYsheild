@@ -53,3 +53,11 @@ Review and update the pin when the executable changes. The check covers executab
 bytes only. Interpreters, scripts, imported packages, arguments and downstream
 behavior need separate controls. Files can change between checking and execution.
 This feature provides no process, filesystem or network isolation.
+
+## Session controls
+
+Gateway configuration sets max_in_flight, max_calls_per_minute and max_calls_per_session. Defaults are 8, 120 and 1000. Admitted calls count toward the session budget even when denied. Limits are per gateway process and use a monotonic clock for the rolling minute.
+
+An optional session_exposure object contains sensitive_documents and egress_tools arrays. Each egress tool must have a configured grant. A sensitive document dispatch marks the session as potentially exposed. Subsequent calls to an egress tool are denied until the process ends. A direct egress call for a sensitive document is also denied. Review the classifications carefully.
+
+These checks cover logical document IDs and explicitly configured tool names. They cannot identify every sensitive result, prevent bypass routes or revoke work already dispatched.

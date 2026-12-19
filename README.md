@@ -41,3 +41,7 @@ Run the [offline synthetic regression suite](docs/LAB.md) with `uv run --locked 
 ## Visual data flow
 
 The [local flow report](docs/FLOW.md) renders audit metadata as a self-contained HTML view.
+
+## Validate locally
+
+Follow the [validation and release guide](docs/RELEASE.md) for the smoke test, permission proposals, policy comparison and remaining release gates. The custom-agent helper is available in myshield.client.

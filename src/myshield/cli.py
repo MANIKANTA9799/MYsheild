@@ -7,6 +7,7 @@ import logging
 import os
 import sys
 from contextlib import AsyncExitStack
+from datetime import UTC, datetime
 from pathlib import Path
 
 from mcp import Client, StdioServerParameters
@@ -21,12 +22,19 @@ from myshield.flow.cli import main as flow_main
 from myshield.gateway import Gateway, discover
 from myshield.lab.cli import main as lab_main
 from myshield.launch import LaunchIntegrityError, prepare_executable
+from myshield.policy.recommendations import propose_read_grants
 from myshield.protocol.definitions import fingerprint
 from myshield.tasks.cli import main as tasks_main
 from myshield.tasks.runtime import TaskRuntime
 
 
-async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
+async def run(
+    command: str,
+    config: GatewayConfig,
+    config_dir: Path,
+    document: str | None = None,
+    ttl_seconds: int = 3600,
+) -> None:
     executable = prepare_executable(config.server)
     params = StdioServerParameters(command=executable, args=config.server.args, cwd=config_dir)
     with open(os.devnull, "w", encoding="utf-8") as stderr:
@@ -35,6 +43,22 @@ async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
                 client = await stack.enter_async_context(
                     Client(stdio_client(params, errlog=stderr), validate_tool_results=False)
                 )
+            if command == "propose":
+                if document is None:
+                    raise ValueError("A document ID is required")
+                async with asyncio.timeout(config.timeout_seconds):
+                    tools = await discover(client)
+                grants = propose_read_grants(tools, document, ttl_seconds, now=datetime.now(UTC))
+                print(
+                    json.dumps(
+                        {
+                            "status": "review_required",
+                            "grants": [grant.model_dump(mode="json") for grant in grants],
+                        },
+                        indent=2,
+                    )
+                )
+                return
             if command == "inspect":
                 async with asyncio.timeout(config.timeout_seconds):
                     tools = await discover(client)
@@ -79,14 +103,20 @@ def main() -> None:
         approvals_main(sys.argv[2:])
         return
     parser = argparse.ArgumentParser(description="MyShield local MCP gateway")
-    parser.add_argument("command", choices=["inspect", "serve"])
+    parser.add_argument("command", choices=["inspect", "serve", "propose"])
     parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--document")
+    parser.add_argument("--ttl-seconds", type=int, default=3600)
     args = parser.parse_args()
+    if args.command == "propose" and (not args.document or not 60 <= args.ttl_seconds <= 86400):
+        parser.error("propose requires --document and a TTL between 60 and 86400 seconds")
+    if args.command != "propose" and args.document is not None:
+        parser.error("--document is only available for propose")
     logging.disable(logging.CRITICAL)
     try:
         path = args.config.resolve()
         config = load_config(path)
-        asyncio.run(run(args.command, config, path.parent))
+        asyncio.run(run(args.command, config, path.parent, args.document, args.ttl_seconds))
     except LaunchIntegrityError:
         print("MyShield executable integrity check failed.", file=sys.stderr)
         raise SystemExit(1) from None

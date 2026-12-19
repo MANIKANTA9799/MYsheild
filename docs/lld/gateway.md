@@ -20,7 +20,7 @@ The only supported input schema is the exact document-ID schema in `protocol/def
 
 A changed or missing configured definition suspends the grant until the process is restarted with reviewed configuration. This state is not durable across restarts. Pinning metadata cannot prove downstream behavior or prevent a server from changing behavior after discovery.
 
-Responses are forwarded as untrusted MCP content. Response inspection, transport-level size limits and resource-specific isolation remain planned. Optional [approval consumption](approvals.md) is integrated for write and destructive calls.
+Responses pass mandatory local inspection before return. Transport-level size limits and resource-specific isolation remain open. Optional [approval consumption](approvals.md) is integrated for write and destructive calls.
 
 ## Tests
 
