@@ -39,3 +39,7 @@ The stdio integration test exercises task registration, scope expansion, approva
 `tests/unit/test_inspection.py` covers nested data, split text, unsupported content, bounded inputs and detector failures. `test_synthetic_secret_is_blocked_at_both_boundaries` exercises the real stdio path with synthetic markers and an image response.
 
 Credential-format tests use synthetic values, including near misses. The stdio integration test checks blocking and verifies that matched values stay out of audit records.
+
+## Coverage evidence
+
+`tests/unit/test_coverage.py` covers route classification, malformed input, output privacy and read-only configuration inspection.

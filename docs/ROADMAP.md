@@ -7,7 +7,7 @@
 | 2 | Policy, approvals and durable state | In progress |
 | 3 | Task contracts and revisions | In progress |
 | 4 | Privacy and risk-based inspection | In progress |
-| 5 | Coverage inventory and dashboard | Planned |
+| 5 | Coverage inventory and dashboard | In progress |
 | 6 | Security Lab | Planned |
 | 7 | Visual data flow | Planned |
 | 8 | Additional transports and isolation | Planned |

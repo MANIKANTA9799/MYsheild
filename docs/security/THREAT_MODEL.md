@@ -30,3 +30,7 @@ References include the [MCP transport specification](https://modelcontextprotoco
 ## Content disclosure
 
 The gateway inspects synthetic markers and selected credential formats in requests and responses. Unsupported response modalities fail closed. This control cannot identify arbitrary secrets or prevent downstream side effects. See [privacy](PRIVACY.md) and [inspection](../lld/inspection.md).
+
+## Coverage reporting
+
+The inventory inspects a single supplied configuration file. It cannot establish runtime mediation or resolve all Codex configuration layers. Direct route declarations require review, and wrappers can obscure actual behavior. See [coverage inventory](../COVERAGE.md).
