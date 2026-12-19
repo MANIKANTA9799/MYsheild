@@ -1,6 +1,7 @@
 """Stdio gateway for the initial synthetic document contract."""
 
 import asyncio
+import sqlite3
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -8,6 +9,7 @@ from mcp import Client, types
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
+from myshield.approvals.runtime import ApprovalRuntime
 from myshield.audit import AuditSink
 from myshield.config import GatewayConfig
 from myshield.policy.contracts import (
@@ -58,9 +60,12 @@ def failure(message: str) -> types.CallToolResult:
 
 
 class Gateway:
-    def __init__(self, config: GatewayConfig, audit: AuditSink) -> None:
+    def __init__(
+        self, config: GatewayConfig, audit: AuditSink, approvals: ApprovalRuntime | None = None
+    ) -> None:
         self.config = config
         self.audit = audit
+        self.approvals = approvals
         self.session = str(uuid4())
         self.suspended: set[str] = set()
 
@@ -95,7 +100,8 @@ class Gateway:
                             grant.expires_at,
                         )
                     )
-        return PolicySnapshot(tuple(definitions), tuple(grants))
+        denied = frozenset(ToolId(self.config.server.id, name) for name in self.config.denied_tools)
+        return PolicySnapshot(tuple(definitions), tuple(grants), denied)
 
     def alias(self, name: str) -> str:
         return f"{self.config.server.id}__{name}"
@@ -119,22 +125,21 @@ class Gateway:
         policy = self.snapshot(tools)
         now = datetime.now(UTC)
         visible: list[types.Tool] = []
-        observed = {tool.name: fingerprint(tool) for tool in tools}
-        for grant in self.config.grants:
-            if observed.get(grant.tool) != grant.fingerprint:
-                self.suspended.add(grant.tool)
         for tool in tools:
             tool_id = ToolId(self.config.server.id, tool.name)
             for grant in policy.grants:
                 if grant.tool != tool_id:
                     continue
                 call = CallContext(self.config.principal, self.session, tool_id, grant.resource)
-                if evaluate(call, policy, now=now).kind is DecisionKind.ALLOW:
+                kind = evaluate(call, policy, now=now).kind
+                if kind is DecisionKind.ALLOW or (
+                    kind is DecisionKind.APPROVAL_REQUIRED and self.approvals is not None
+                ):
                     # Publish only the known input contract and a neutral description.
                     visible.append(
                         types.Tool(
                             name=self.alias(tool.name),
-                            description="Scoped synthetic document read.",
+                            description="Scoped document operation. Changes require approval.",
                             input_schema=tool.input_schema,
                         )
                     )
@@ -179,6 +184,19 @@ class Gateway:
             except OSError:
                 return failure("Required audit unavailable.")
             return failure("Tool registry unavailable.")
+        if decision.kind is DecisionKind.APPROVAL_REQUIRED and self.approvals is not None:
+            try:
+                now = datetime.now(UTC)
+                request = self.approvals.request(self.session, name, resource, now=now)
+                approval_id = self.approvals.store.consume_matching(request)
+                if approval_id is not None:
+                    current = evaluate(call, policy, now=datetime.now(UTC))
+                    if current.kind is DecisionKind.APPROVAL_REQUIRED:
+                        decision = Decision(DecisionKind.ALLOW, Reason.APPROVED)
+                    else:
+                        decision = Decision(DecisionKind.DENY, current.reason)
+            except (OSError, ValueError, sqlite3.Error):
+                decision = Decision(DecisionKind.DENY, Reason.APPROVAL_UNAVAILABLE)
         try:
             self.record(
                 event_id,

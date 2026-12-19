@@ -117,6 +117,34 @@ class ApprovalStore:
                 connection.rollback()
                 raise
 
+    def consume_matching(
+        self, request: ApprovalRequest, *, now: datetime | None = None
+    ) -> str | None:
+        """Consume one matching approval without accepting an agent-supplied identifier."""
+        digest = self.binder.digest(request)
+        with closing(self._connect()) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                timestamp = _micros(now if now is not None else datetime.now(UTC))
+                row = connection.execute(
+                    "SELECT id FROM approvals WHERE binding_digest = ? "
+                    "AND consumed_at IS NULL AND revoked_at IS NULL "
+                    "AND created_at <= ? AND expires_at > ? ORDER BY created_at, id LIMIT 1",
+                    (digest, timestamp, timestamp),
+                ).fetchone()
+                if row is None:
+                    connection.commit()
+                    return None
+                identifier = str(row[0])
+                connection.execute(
+                    "UPDATE approvals SET consumed_at = ? WHERE id = ?", (timestamp, identifier)
+                )
+                connection.commit()
+                return identifier
+            except BaseException:
+                connection.rollback()
+                raise
+
     def revoke(self, identifier: str, *, now: datetime) -> bool:
         """Revoke an unused approval through a trusted administrative caller."""
         timestamp = _micros(now)

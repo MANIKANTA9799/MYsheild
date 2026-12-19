@@ -119,3 +119,28 @@ def test_future_schema_is_rejected(tmp_path: Path) -> None:
         connection.execute("PRAGMA user_version = 99")
     with pytest.raises(ValueError, match="Unsupported"):
         store_at(path)
+
+
+def test_matching_consumption_is_atomic_and_scoped(tmp_path: Path) -> None:
+    store = store_at(tmp_path / "approvals.sqlite3")
+    identifier = issue(store)
+    assert store.consume_matching(replace(REQUEST, session="other"), now=NOW) is None
+    barrier = Barrier(8)
+
+    def consume() -> str | None:
+        barrier.wait(timeout=10)
+        return store.consume_matching(REQUEST, now=NOW)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(consume) for _ in range(8)]
+        results = [future.result() for future in futures]
+    assert results.count(identifier) == 1
+    assert results.count(None) == 7
+
+
+def test_matching_consumption_respects_revocation_and_expiry(tmp_path: Path) -> None:
+    store = store_at(tmp_path / "approvals.sqlite3")
+    identifier = issue(store)
+    assert store.consume_matching(REQUEST, now=NOW + timedelta(minutes=5)) is None
+    assert store.revoke(identifier, now=NOW)
+    assert store.consume_matching(REQUEST, now=NOW) is None

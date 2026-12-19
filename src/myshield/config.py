@@ -54,14 +54,28 @@ class GrantConfig(StrictConfig):
         return value
 
 
+class ApprovalConfig(StrictConfig):
+    database: str = Field(min_length=1, max_length=2048)
+    key_file: str = Field(min_length=1, max_length=2048)
+
+
 class GatewayConfig(StrictConfig):
     principal: str = Field(min_length=1, max_length=128)
     server: ServerConfig
     grants: list[GrantConfig] = Field(default=[], max_length=256)
+    denied_tools: list[str] = Field(default=[], max_length=256)
+    approvals: ApprovalConfig | None = None
     audit_path: str = Field(min_length=1, max_length=2048)
     startup_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     max_response_bytes: int = Field(default=262144, ge=1024, le=1048576)
+
+    @field_validator("denied_tools")
+    @classmethod
+    def check_denied_tools(cls, values: list[str]) -> list[str]:
+        if any(not valid_identifier(value) or "__" in value for value in values):
+            raise ValueError("Invalid denied tool identifier")
+        return values
 
 
 def load_config(path: Path) -> GatewayConfig:

@@ -21,3 +21,7 @@ The opt-in Codex probe exercises discovery and a synthetic tool call through the
 ## Approval store checks
 
 The standalone store tests exact binding, concurrent consumption, restart, expiry, revocation, key mismatch and schema version rejection. Gateway approval integration remains pending.
+
+## Integrated approval evidence
+
+Gateway tests exercise trusted CLI confirmation, dispatch once, replay denial, mandatory denial and noninteractive rejection. Store tests cover matching consumption under concurrent callers.

@@ -8,7 +8,7 @@ The initial gateway supports one explicitly trusted local server and a narrow sy
 
 1. Start the configured subprocess and discover its tools over MCP.
 2. Compare discovered definitions to configured fingerprints and suspend mismatches for the gateway process lifetime.
-3. Advertise only tools with an active read grant. Names are prefixed by the configured server ID.
+3. Advertise tools with active scoped read grants, and approval-required tools when approval storage is configured. Names are prefixed by the configured server ID.
 4. On every call, validate the exact document-ID argument shape, refresh discovery and evaluate the policy.
 5. Persist a metadata-only dispatch intent before calling the downstream tool. Record completion or unknown outcome afterward.
 
@@ -20,7 +20,7 @@ The only supported input schema is the exact document-ID schema in `protocol/def
 
 A changed or missing configured definition suspends the grant until the process is restarted with reviewed configuration. This state is not durable across restarts. Pinning metadata cannot prove downstream behavior or prevent a server from changing behavior after discovery.
 
-Responses are forwarded as untrusted MCP content. Response inspection, transport-level size limits, durable revocation, approval consumption and resource-specific isolation remain planned.
+Responses are forwarded as untrusted MCP content. Response inspection, transport-level size limits and resource-specific isolation remain planned. Optional [approval consumption](approvals.md) is integrated for write and destructive calls.
 
 ## Tests
 

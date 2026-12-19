@@ -12,6 +12,8 @@ from pathlib import Path
 from mcp import Client, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from myshield.approvals.cli import main as approvals_main
+from myshield.approvals.runtime import ApprovalRuntime
 from myshield.audit import AuditSink
 from myshield.config import GatewayConfig, load_config
 from myshield.gateway import Gateway, discover
@@ -49,10 +51,14 @@ async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
             path = Path(config.audit_path)
             if not path.is_absolute():
                 path = config_dir / path
-            await Gateway(config, AuditSink(path)).serve(client)
+            approvals = ApprovalRuntime(config, config_dir) if config.approvals else None
+            await Gateway(config, AuditSink(path), approvals).serve(client)
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["approvals"]:
+        approvals_main(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser(description="MyShield local MCP gateway")
     parser.add_argument("command", choices=["inspect", "serve"])
     parser.add_argument("--config", required=True, type=Path)

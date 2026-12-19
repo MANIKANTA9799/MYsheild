@@ -1,11 +1,17 @@
 import asyncio
+import io
 import json
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from uuid import uuid4
 
+import pytest
 from mcp import Client, StdioServerParameters
 
+from myshield.approvals.cli import main as approval_cli
+from myshield.approvals.runtime import ApprovalRuntime, initialize
+from myshield.config import load_config
 from myshield.mock_server import TOOLS
 from myshield.protocol.definitions import fingerprint
 
@@ -17,13 +23,15 @@ def make_config(
     audit_failure: bool = False,
     timeout: float = 10.0,
     drift_file: bool = False,
+    approvals: bool = False,
+    deny_delete: bool = False,
 ) -> Path:
     args = ["-m", "myshield.mock_server", "--trace", str(root / "trace.txt")]
     if drift_file:
         args.extend(["--drift-file", str(root / "drift")])
     if drift:
         args.append("--drift")
-    config = {
+    config: dict[str, object] = {
         "principal": "local-developer",
         "server": {"id": "demo", "command": "{python}", "args": args},
         "grants": [
@@ -45,6 +53,10 @@ def make_config(
         "audit_path": "missing/audit.jsonl" if audit_failure else "audit.jsonl",
         "timeout_seconds": timeout,
     }
+    if approvals:
+        config["approvals"] = {"database": "approvals.sqlite3", "key_file": "approvals.key"}
+    if deny_delete:
+        config["denied_tools"] = ["delete_document"]
     path = root / "gateway.json"
     path.write_text(json.dumps(config), encoding="utf-8")
     return path
@@ -153,3 +165,108 @@ def test_oversized_response_is_rejected(tmp_path: Path) -> None:
     asyncio.run(exercise())
     assert (tmp_path / "trace.txt").read_text().splitlines() == ["read_document"]
     assert '"outcome":"response_rejected"' in (tmp_path / "audit.jsonl").read_text()
+
+
+class InteractiveInput(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+def test_trusted_approval_dispatches_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config_path = make_config(tmp_path, approvals=True)
+    config = load_config(config_path)
+    initialize(config, tmp_path)
+
+    def confirm(prompt: str) -> str:
+        return "APPROVE"
+
+    monkeypatch.setattr(sys, "stdin", InteractiveInput())
+    monkeypatch.setattr("builtins.input", confirm)
+
+    async def exercise() -> None:
+        async with gateway_client(config_path) as client:
+            listed = await client.list_tools()
+            assert {tool.name for tool in listed.tools} == {
+                "demo__read_document",
+                "demo__delete_document",
+            }
+            assert (await client.call_tool("demo__delete_document", {"document": "notes"})).is_error
+            events = [
+                json.loads(line) for line in (tmp_path / "audit.jsonl").read_text().splitlines()
+            ]
+            session = events[-1]["session"]
+            approval_cli(
+                [
+                    "grant",
+                    "--config",
+                    str(config_path),
+                    "--session",
+                    session,
+                    "--tool",
+                    "delete_document",
+                    "--document",
+                    "notes",
+                ]
+            )
+            assert not (
+                await client.call_tool("demo__delete_document", {"document": "notes"})
+            ).is_error
+            assert (await client.call_tool("demo__delete_document", {"document": "notes"})).is_error
+
+    asyncio.run(exercise())
+    assert (tmp_path / "trace.txt").read_text().splitlines() == ["delete_document"]
+
+
+def test_mandatory_deny_blocks_approval(tmp_path: Path) -> None:
+    config_path = make_config(tmp_path, approvals=True, deny_delete=True)
+    config = load_config(config_path)
+    initialize(config, tmp_path)
+    runtime = ApprovalRuntime(config, tmp_path)
+
+    with pytest.raises(ValueError, match="denied"):
+        runtime.request(str(uuid4()), "delete_document", "notes", now=datetime.now(UTC))
+
+    async def exercise() -> None:
+        async with gateway_client(config_path) as client:
+            assert (await client.call_tool("demo__delete_document", {"document": "notes"})).is_error
+
+    asyncio.run(exercise())
+    assert not (tmp_path / "trace.txt").exists()
+    assert "hard_deny" in (tmp_path / "audit.jsonl").read_text()
+
+
+def test_approval_requires_interactive_terminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config_path = make_config(tmp_path, approvals=True)
+    initialize(load_config(config_path), tmp_path)
+    monkeypatch.setattr(sys, "stdin", io.StringIO())
+    with pytest.raises(SystemExit):
+        approval_cli(
+            [
+                "grant",
+                "--config",
+                str(config_path),
+                "--session",
+                str(uuid4()),
+                "--tool",
+                "delete_document",
+                "--document",
+                "notes",
+            ]
+        )
+
+
+def test_configuration_change_invalidates_approval(tmp_path: Path) -> None:
+    config_path = make_config(tmp_path, approvals=True)
+    config = load_config(config_path)
+    initialize(config, tmp_path)
+    first = ApprovalRuntime(config, tmp_path)
+    changed = ApprovalRuntime(config.model_copy(update={"timeout_seconds": 12.0}), tmp_path)
+    session = str(uuid4())
+    now = datetime.now(UTC)
+    request = first.request(session, "delete_document", "notes", now=now)
+    first.store.issue(request, now=now, expires_at=now + timedelta(minutes=5))
+    other = changed.request(session, "delete_document", "notes", now=now)
+    assert changed.store.consume_matching(other, now=now) is None
+    assert first.store.consume_matching(request, now=now) is not None

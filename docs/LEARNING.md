@@ -17,3 +17,7 @@ The stdio gateway now exercises scoped read grants, pinned definitions and sanit
 ## Approval storage
 
 The standalone approval store binds exact requests and consumes approvals atomically. Review the [approval design](lld/approvals.md) for the transaction boundary and key-management requirements. Human review and gateway integration remain pending.
+
+## Trusted approval integration
+
+The gateway now consumes exact, single-use approvals issued through the local administrator CLI. Review the [approval workflow](APPROVALS.md) and its OS trust assumptions.

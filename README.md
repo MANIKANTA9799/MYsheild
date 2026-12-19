@@ -22,4 +22,4 @@ Python 3.13 is the initial supported runtime. The lockfile records resolved depe
 
 See [the product brief](docs/PRD.md), [architecture](docs/HLD.md), [threat model](docs/security/THREAT_MODEL.md) and [roadmap](docs/ROADMAP.md).
 
-A standalone [approval store](docs/lld/approvals.md) is available for trusted local integration. Human approval and gateway dispatch are not connected to it yet.
+Optional [trusted local approvals](docs/APPROVALS.md) connect the administrator CLI to single-use gateway dispatch. Review the [trust boundary](docs/lld/approvals.md) before enabling them.

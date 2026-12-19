@@ -28,6 +28,8 @@ class Reason(StrEnum):
     STALE_DEFINITION = "stale_definition"
     EXPIRED = "expired"
     APPROVAL_REQUIRED = "approval_required"
+    APPROVED = "approved"
+    APPROVAL_UNAVAILABLE = "approval_unavailable"
 
 
 def _require_text(value: str) -> None:

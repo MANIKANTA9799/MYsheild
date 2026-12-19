@@ -24,8 +24,8 @@ Expiry is exclusive. Identifiers and resource strings are compared exactly. Reso
 
 Invalid contract construction raises a validation error. The adapter must convert errors into a controlled denial. The evaluator reads an immutable snapshot and has no side effects. Dispatch must recheck current policy and tool definitions. Snapshot evaluation alone cannot prevent a change before execution.
 
-The fingerprint is supplied by the trusted registry adapter. Canonical metadata hashing, drift tracking and approval invalidation are not implemented in this slice.
+The gateway supplies fingerprints from its registry and suspends observed drift. Approval bindings include the tool fingerprint and policy revision.
 
 ## Tests
 
-`tests/unit/test_policy.py` covers default denial, hard denies, scope mismatches, duplicate definitions, stale grants, expiry, risk changes and invalid inputs. Protocol and dispatch tests remain pending.
+`tests/unit/test_policy.py` covers default denial, hard denies, scope mismatches, duplicate definitions, stale grants, expiry, risk changes and invalid inputs. Gateway integration tests cover dispatch and approval enforcement.

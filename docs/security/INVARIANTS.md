@@ -26,3 +26,11 @@
 | Approval matches the exact request | Versioned keyed binding | `test_changed_request_cannot_consume` | Trusted key provisioning remains pending |
 | Approval can be consumed once | SQLite immediate transaction | `test_concurrent_consumption_has_one_winner`, `test_consumption_is_single_use_across_restart` | Database rollback by a local administrator can restore state |
 | Expired or revoked approvals cannot be used | Transactional state checks | `test_expiry_revocation_and_wrong_key` | Callers must supply a trusted clock |
+
+## Gateway approval evidence
+
+| Invariant | Enforcement | Test evidence | Remaining risk |
+| --- | --- | --- | --- |
+| Mandatory denial wins over approval | Policy gate before consumption | `test_mandatory_deny_blocks_approval` | Local configuration must be trusted |
+| Exact approval dispatches once | Bound SQLite consumption | `test_trusted_approval_dispatches_once`, `test_matching_consumption_is_atomic_and_scoped` | Same-user processes can control local state |
+| Noninteractive grant is rejected | Administrator CLI terminal check | `test_approval_requires_interactive_terminal` | Terminal checks cannot prove human presence |
