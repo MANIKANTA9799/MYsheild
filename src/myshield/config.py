@@ -19,6 +19,7 @@ class ServerConfig(StrictConfig):
     id: str
     command: str = Field(min_length=1, max_length=2048)
     args: list[str] = Field(default_factory=list, max_length=64)
+    executable_sha256: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
 
     @field_validator("id")
     @classmethod

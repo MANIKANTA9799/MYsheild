@@ -34,3 +34,7 @@ The gateway inspects synthetic markers and selected credential formats in reques
 ## Coverage reporting
 
 The inventory inspects a single supplied configuration file. It cannot establish runtime mediation or resolve all Codex configuration layers. Direct route declarations require review, and wrappers can obscure actual behavior. See [coverage inventory](../COVERAGE.md).
+
+## Executable integrity
+
+An optional SHA-256 pin checks the configured executable before launch. Local file replacement can race the check. Scripts, dependencies and runtime behavior remain outside the pin. OS isolation is still required for stronger containment.

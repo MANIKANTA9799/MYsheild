@@ -55,3 +55,7 @@ The lab runs synthetic gateway scenarios and verifies expected decisions and dis
 ## Flow evidence
 
 Flow tests cover event correlation, uncertain outcomes, escaping, input limits and exclusive report creation.
+
+## Launch integrity evidence
+
+Launch tests cover matching and changed files, invalid pins, relative paths and refusal before spawning. A stdio integration test exercises a pinned interpreter.

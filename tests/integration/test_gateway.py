@@ -428,3 +428,20 @@ def test_credential_formats_are_blocked_without_logging_values(tmp_path: Path) -
     assert "github_token" in audit and "aws_access_key_id" in audit
     assert FAKE_TOKEN not in audit
     assert "AKIA" not in audit
+
+
+def test_pinned_executable_launches_stdio(tmp_path: Path) -> None:
+    import hashlib
+
+    config_path = make_config(tmp_path)
+    data = json.loads(config_path.read_text(encoding="utf-8"))
+    with Path(sys.executable).open("rb") as source:
+        data["server"]["executable_sha256"] = hashlib.file_digest(source, "sha256").hexdigest()
+    config_path.write_text(json.dumps(data), encoding="utf-8")
+
+    async def exercise() -> None:
+        async with gateway_client(config_path) as client:
+            result = await client.call_tool("demo__read_document", {"document": "notes"})
+            assert not result.is_error
+
+    asyncio.run(exercise())

@@ -20,13 +20,14 @@ from myshield.coverage.cli import main as coverage_main
 from myshield.flow.cli import main as flow_main
 from myshield.gateway import Gateway, discover
 from myshield.lab.cli import main as lab_main
+from myshield.launch import LaunchIntegrityError, prepare_executable
 from myshield.protocol.definitions import fingerprint
 from myshield.tasks.cli import main as tasks_main
 from myshield.tasks.runtime import TaskRuntime
 
 
 async def run(command: str, config: GatewayConfig, config_dir: Path) -> None:
-    executable = sys.executable if config.server.command == "{python}" else config.server.command
+    executable = prepare_executable(config.server)
     params = StdioServerParameters(command=executable, args=config.server.args, cwd=config_dir)
     with open(os.devnull, "w", encoding="utf-8") as stderr:
         async with AsyncExitStack() as stack:
@@ -86,6 +87,9 @@ def main() -> None:
         path = args.config.resolve()
         config = load_config(path)
         asyncio.run(run(args.command, config, path.parent))
+    except LaunchIntegrityError:
+        print("MyShield executable integrity check failed.", file=sys.stderr)
+        raise SystemExit(1) from None
     except Exception:
         print(
             "MyShield could not start. Check trusted configuration and server availability.",
