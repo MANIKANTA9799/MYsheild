@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented as a pure in-memory evaluator. It has no protocol adapter, storage or dispatch integration yet.
+Implemented as a pure in-memory evaluator and used by the [stdio gateway](gateway.md). Durable policy storage remains planned.
 
 ## Interface
 

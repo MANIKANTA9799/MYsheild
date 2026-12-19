@@ -8,3 +8,13 @@
 | Changed definitions invalidate grants | Policy evaluator | `test_changed_fingerprint_invalidates_grant`, `test_changed_risk_invalidates_grant` | Fingerprint generation and dispatch rechecks remain pending |
 | Expired grants cannot authorize | Policy evaluator | `test_expiry_is_exclusive` | Trusted clock and dispatch integration remain pending |
 | Writes cannot be directly allowed | Policy evaluator | `test_non_read_operations_cannot_be_allowed` | Trusted approval service is not implemented |
+
+## Stdio gateway evidence
+
+| Invariant | Enforcement | Integration evidence | Remaining risk |
+| --- | --- | --- | --- |
+| Denied calls never dispatch | Gateway policy gate | `test_stdio_authorization_and_private_audit` | Direct routes bypass the gateway |
+| Observed drift suspends grants | Gateway registry snapshot | `test_observed_drift_stays_suspended_after_reversion` | Suspension is in memory |
+| Audit failure blocks dispatch | Pre-dispatch audit append | `test_audit_failure_blocks_dispatch` | Local administrators can alter audit files |
+| Lost responses do not trigger retries | Gateway timeout handling | `test_timeout_records_unknown_without_retry` | Upstream side effects can already have occurred |
+| Audit excludes raw arguments and results | Metadata-only audit event | `test_stdio_authorization_and_private_audit` | Metadata may still be sensitive |

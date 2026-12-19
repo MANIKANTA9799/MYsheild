@@ -11,3 +11,7 @@ The current tests verify package import and MCP SDK availability on Python 3.13.
 - Malformed requests, changed tool definitions and upstream failures fail in a controlled manner.
 - Audit failures prevent required-audit dispatch, and audit records exclude raw arguments and results.
 - A lost response after dispatch records an unknown outcome without automatic retry.
+
+## Stdio gateway evidence
+
+`tests/integration/test_gateway.py` runs real MCP subprocesses against synthetic data. It checks authorized dispatch, direct denied calls, invalid arguments, definition drift and reversion, audit failure, and timeout without retry.

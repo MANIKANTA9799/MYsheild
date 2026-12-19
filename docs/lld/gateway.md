@@ -1,0 +1,27 @@
+# Stdio gateway
+
+## Scope
+
+The initial gateway supports one explicitly trusted local server and a narrow synthetic document-ID contract. It is not a filesystem sandbox. The trusted administrator configures the command, principal, risk, document IDs, expiry and pinned tool fingerprint.
+
+## Flow
+
+1. Start the configured subprocess and discover its tools over MCP.
+2. Compare discovered definitions to configured fingerprints and suspend mismatches for the gateway process lifetime.
+3. Advertise only tools with an active read grant. Names are prefixed by the configured server ID.
+4. On every call, validate the exact document-ID argument shape, refresh discovery and evaluate the policy.
+5. Persist a metadata-only dispatch intent before calling the downstream tool. Record completion or unknown outcome afterward.
+
+The only supported input schema is the exact document-ID schema in `protocol/definitions.py`. IDs are logical identifiers. They must never be interpreted as filesystem paths without separate downstream controls.
+
+## Interfaces and failure behavior
+
+`Gateway` owns the session and in-memory suspension state. `discover` bounds pagination and tool counts. `AuditSink` appends JSON lines and flushes them to disk. A failed pre-dispatch audit blocks the call. A timeout after dispatch reports an unknown outcome and never retries automatically.
+
+A changed or missing configured definition suspends the grant until the process is restarted with reviewed configuration. This state is not durable across restarts. Pinning metadata cannot prove downstream behavior or prevent a server from changing behavior after discovery.
+
+Responses are forwarded as untrusted MCP content. Response inspection, transport-level size limits, durable revocation, approval consumption and resource-specific isolation remain planned.
+
+## Tests
+
+Subprocess integration tests exercise actual stdio connections, hidden-tool calls, invalid arguments, grant drift and reversion, audit failure, and timeout without retry.

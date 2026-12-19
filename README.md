@@ -4,7 +4,7 @@ MyShield is a local-first security gateway and assessment workspace for AI agent
 
 ## Current status
 
-The foundation and pure in-memory policy evaluator are implemented. Gateway enforcement, tool discovery and audit persistence are not implemented yet. Do not use this version to protect real tools.
+A local stdio gateway, synthetic document server, pinned tool definitions and metadata-only audit are implemented. The gateway supports one trusted server and logical document IDs. It does not provide filesystem isolation or protect direct client routes. See [local setup](docs/LOCAL_GATEWAY.md).
 
 ## Development
 

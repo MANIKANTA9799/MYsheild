@@ -1,0 +1,19 @@
+{
+  "principal": "local-developer",
+  "server": {
+    "id": "demo",
+    "command": "{python}",
+    "args": ["-m", "myshield.mock_server"]
+  },
+  "grants": [
+    {
+      "tool": "read_document",
+      "fingerprint": "4191d2c5aa9c85cd57e89372939e9c8c23b4876d6968a6b3739b78957cb24a8f",
+      "risk": "read",
+      "documents": ["notes"],
+      "expires_at": "2030-01-01T00:00:00Z"
+    }
+  ],
+  "audit_path": "audit.jsonl",
+  "timeout_seconds": 10.0
+}

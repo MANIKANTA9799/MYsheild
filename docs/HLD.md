@@ -15,6 +15,6 @@ The pure policy evaluator is implemented in src/myshield/policy. The gateway is 
 
 Only routed calls are mediated. Direct client tools and downstream side effects remain outside the gateway boundary. A trusted server is not automatically authorized to use its tools.
 
-The first slice will use explicit configuration and a mock downstream server. SQLite will be introduced when durable state is required. Required audit failures must prevent dispatch. Lost responses after dispatch have an unknown outcome.
+The first slice uses explicit configuration and a mock downstream server over stdio. See [gateway design](lld/gateway.md). SQLite will be introduced when durable state is required. Required audit failures must prevent dispatch. Lost responses after dispatch have an unknown outcome.
 
 Implementation details belong in component documents under [lld](lld/README.md).
