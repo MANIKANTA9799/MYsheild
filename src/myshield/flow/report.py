@@ -28,10 +28,14 @@ def read_events(path: Path) -> list[FlowEvent]:
         content = source.read(2_097_153)
     if len(content) > 2_097_152:
         raise ValueError("Audit exceeds size limit")
-    events: dict[tuple[str, str], FlowEvent] = {}
     lines = content.decode("utf-8").splitlines()
     if len(lines) > 5000:
         raise ValueError("Audit exceeds record limit")
+    return parse_events(lines)
+
+
+def parse_events(lines: list[str]) -> list[FlowEvent]:
+    events: dict[tuple[str, str], FlowEvent] = {}
     for line in lines:
         if not line.strip():
             continue
@@ -75,6 +79,32 @@ def read_events(path: Path) -> list[FlowEvent]:
             )
         events[key] = event
     return list(events.values())
+
+
+def read_recent_events(path: Path) -> tuple[list[FlowEvent], bool]:
+    """Read a bounded tail of a growing audit file for the dashboard."""
+    limit = 2_097_152
+    with path.open("rb") as source:
+        source.seek(0, 2)
+        size = source.tell()
+        start = max(0, size - limit)
+        source.seek(max(0, start - 1))
+        preceding = source.read(1) if start else b"\n"
+        content = source.read(size - start)
+    limited = start > 0 or len(content) != size - start
+    if start and preceding != b"\n":
+        _, separator, content = content.partition(b"\n")
+        if not separator:
+            return [], True
+    if content and not content.endswith(b"\n"):
+        content = content.rpartition(b"\n")[0]
+        limited = True
+    lines = content.splitlines()
+    if len(lines) > 5000:
+        lines = lines[-5000:]
+        limited = True
+    decoded = [line.decode("utf-8") for line in lines]
+    return parse_events(decoded), limited
 
 
 def stages(event: FlowEvent) -> tuple[str, str]:

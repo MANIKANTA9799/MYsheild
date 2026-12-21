@@ -40,3 +40,7 @@ npm audit --prefix web --audit-level=high
 ~~~
 
 Commit the generated files under src/myshield/web/static with the source and lockfile. CI rebuilds and checks them.
+
+## Audit browsing
+
+Data flow supports local search and decision filtering across the latest 100 correlated events. The dashboard reads at most 2 MiB and 5,000 recent audit lines. A notice indicates when the window is limited. An incomplete trailing write is skipped until a later refresh. Older records remain in the audit file.

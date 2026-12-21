@@ -19,7 +19,7 @@ type Snapshot = {
   tasks: Section<Task>;
   approvals: Section<Approval>;
   coverage: { configured: boolean; available: boolean; routes: Route[] };
-  audit: { available: boolean; events: Flow[] };
+  audit: { available: boolean; window_limited?: boolean; events: Flow[] };
 };
 type LabResult = { passed: boolean; scenarios: {
   name: string; passed: boolean; observed_reason: string; dispatches: number; error: boolean
@@ -96,6 +96,35 @@ function FlowRow({ event }: { event: Flow }) {
     <p>{pretty(event.reason)} · Session {event.session.slice(0, 8)}
       {event.task_revision && " · Task revision " + event.task_revision}
       {event.exposure && " · Inferred " + pretty(event.exposure)}</p></div>;
+}
+function AuditBrowser({ audit }: { audit: Snapshot["audit"] }) {
+  const [query, setQuery] = useState("");
+  const [decision, setDecision] = useState("all");
+  const decisions = Array.from(new Set(audit.events.map(e => e.decision))).sort();
+  const selectedDecision = decisions.includes(decision) ? decision : "all";
+  const needle = query.trim().toLowerCase();
+  const matches = audit.events.slice().reverse().filter(e =>
+    (selectedDecision === "all" || e.decision === selectedDecision) &&
+    [e.tool, e.reason, e.outcome, e.session, e.event_id, e.task_id || ""]
+      .some(value => value.toLowerCase().includes(needle))
+  );
+  if (!audit.available) return <Empty>Audit file unavailable or invalid.</Empty>;
+  return <>
+    {audit.window_limited && <div className="window-note">Showing a bounded recent window. Older events may be omitted.</div>}
+    <div className="audit-filters">
+      <label>Search events<input type="search" value={query} onChange={e => setQuery(e.target.value)}
+        placeholder="Tool, reason, session or task" /></label>
+      <label>Decision<select value={selectedDecision} onChange={e => setDecision(e.target.value)}>
+        <option value="all">All decisions</option>
+        {decisions.map(d => <option key={d} value={d}>{pretty(d)}</option>)}
+      </select></label>
+      <button className="secondary" onClick={() => { setQuery(""); setDecision("all"); }}>Clear filters</button>
+    </div>
+    <p className="result-count" aria-live="polite">{matches.length} of {audit.events.length} recent events</p>
+    {matches.length ? <div className="flow-list">{matches.map(e =>
+      <FlowRow key={e.session + e.event_id} event={e}/>)}</div>
+      : <Empty>{audit.events.length ? "No events match these filters." : "No recent audit events."}</Empty>}
+  </>;
 }
 function App() {
   const [page, setPage] = useState<Page>("Overview");
@@ -184,8 +213,7 @@ function App() {
               : <Empty>{data.approvals.configured ? "Approval storage is unavailable." : "Approval storage is not configured."}</Empty>}
           </Panel>}
           {page === "Data flow" && <Panel title="Recent interactions" subtitle="Audit evidence can be incomplete. Exposure labels are inferred.">
-            {data.audit.available && data.audit.events.length ? <div className="flow-list">{data.audit.events.slice(-50).reverse().map(e => <FlowRow key={e.session + e.event_id} event={e}/>)}</div>
-              : <Empty>No available audit events.</Empty>}
+            <AuditBrowser audit={data.audit}/>
           </Panel>}
           {page === "Security Lab" && <Panel title="Synthetic regression suite" subtitle="Runs in process with mock tools and no external targets."
             action={<button className="primary" onClick={() => void runLab()} disabled={running}>{running ? "Running…" : "Run lab"}</button>}>

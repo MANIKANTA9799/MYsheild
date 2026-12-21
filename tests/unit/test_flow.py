@@ -94,3 +94,43 @@ def test_flow_preserves_task_and_inferred_exposure(tmp_path: Path) -> None:
     assert event.task_revision == 2
     assert event.exposure == "potential_sensitive"
     assert "Inferred exposure" in render_flow([event])
+
+
+def test_recent_reader_handles_large_logs_and_partial_writes(tmp_path: Path) -> None:
+    from myshield.flow.report import read_recent_events
+
+    audit = tmp_path / "audit.jsonl"
+    record = {
+        "event_id": "event-1",
+        "session": "session-1",
+        "tool": "demo__read_document",
+        "decision": "allow",
+        "reason": "allowed",
+        "outcome": "completed",
+    }
+    # The tail begins inside a multibyte character and must discard the partial line.
+    audit.write_bytes(
+        ("é" * 1_100_000 + "\n" + json.dumps(record) + "\n" + '{"partial":').encode("utf-8")
+    )
+    events, limited = read_recent_events(audit)
+    assert limited
+    assert len(events) == 1 and events[0].event_id == "event-1"
+    with pytest.raises(ValueError):
+        read_events(audit)
+
+
+def test_recent_reader_bounds_record_count(tmp_path: Path) -> None:
+    from myshield.flow.report import read_recent_events
+
+    audit = tmp_path / "audit.jsonl"
+    record = {
+        "event_id": "event-1",
+        "session": "session-1",
+        "tool": "demo__read_document",
+        "decision": "allow",
+        "reason": "allowed",
+        "outcome": "completed",
+    }
+    audit.write_text((json.dumps(record) + "\n") * 5001, encoding="utf-8")
+    events, limited = read_recent_events(audit)
+    assert limited and len(events) == 1

@@ -10,7 +10,7 @@ from typing import cast
 
 from myshield.config import GatewayConfig
 from myshield.coverage.inventory import read_inventory
-from myshield.flow.report import read_events
+from myshield.flow.report import read_recent_events
 from myshield.local_files import local_path
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -120,8 +120,12 @@ def snapshot(
 ) -> dict[str, object]:
     audit: dict[str, object] = {"available": False, "events": []}
     try:
-        events = read_events(local_path(base, config.audit_path))
-        audit = {"available": True, "events": [asdict(event) for event in events[-100:]]}
+        events, limited = read_recent_events(local_path(base, config.audit_path))
+        audit = {
+            "available": True,
+            "window_limited": limited or len(events) > 100,
+            "events": [asdict(event) for event in events[-100:]],
+        }
     except (OSError, ValueError, UnicodeError):
         pass
 
