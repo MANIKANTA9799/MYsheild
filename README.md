@@ -45,3 +45,11 @@ The [local flow report](docs/FLOW.md) renders audit metadata as a self-contained
 ## Validate locally
 
 Follow the [validation and release guide](docs/RELEASE.md) for the smoke test, permission proposals, policy comparison and remaining release gates. The custom-agent helper is available in myshield.client.
+
+## Local web dashboard
+
+~~~powershell
+uv run --locked myshield ui --config examples/gateway.json
+~~~
+
+See the [dashboard guide](docs/WEB_UI.md) for coverage setup, security boundaries and frontend development.

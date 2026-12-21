@@ -26,6 +26,7 @@ from myshield.policy.recommendations import propose_read_grants
 from myshield.protocol.definitions import fingerprint
 from myshield.tasks.cli import main as tasks_main
 from myshield.tasks.runtime import TaskRuntime
+from myshield.web.cli import main as ui_main
 
 
 async def run(
@@ -87,6 +88,9 @@ async def run(
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["ui"]:
+        ui_main(sys.argv[2:])
+        return
     if sys.argv[1:2] == ["flow"]:
         flow_main(sys.argv[2:])
         return
@@ -102,7 +106,10 @@ def main() -> None:
     if sys.argv[1:2] == ["approvals"]:
         approvals_main(sys.argv[2:])
         return
-    parser = argparse.ArgumentParser(description="MyShield local MCP gateway")
+    parser = argparse.ArgumentParser(
+        description="MyShield local MCP gateway",
+        epilog="Additional commands: ui, coverage, flow, lab, tasks, approvals.",
+    )
     parser.add_argument("command", choices=["inspect", "serve", "propose"])
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--document")

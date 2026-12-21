@@ -19,6 +19,15 @@ jobs:
         with:
           python-version: "3.13"
           version: "0.11.17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web
+      - run: npm run build --prefix web
+      - run: npm audit --prefix web --audit-level=high
+      - run: git diff --exit-code -- src/myshield/web/static
       - run: uv sync --locked
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
